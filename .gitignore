@@ -1,0 +1,12 @@
+# Lean / Lake build outputs and dependencies
+.lake/
+
+# TLC working files
+states/
+*.st
+*_TTrace_*.tla
+*_TTrace_*.bin
+
+# Editor and OS files
+.DS_Store
+*.swp
