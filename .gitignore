@@ -7,6 +7,10 @@ states/
 *_TTrace_*.tla
 *_TTrace_*.bin
 
+# Output files
+*.out
+
 # Editor and OS files
 .DS_Store
 *.swp
+.vscode/
