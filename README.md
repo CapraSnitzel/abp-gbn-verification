@@ -129,10 +129,3 @@ grep -rn "sorry" lean/AbpGbn
 ```
 
 This should print nothing.
-
-## References
-
-- Bartlett, Scantlebury and Wilkinson, "A note on reliable full-duplex transmission over half-duplex links", CACM, 1969.
-- Lamport, *Specifying Systems: The TLA+ Language and Tools*, Addison-Wesley, 2002.
-- Avigad, de Moura, Kong and Ullrich, *Theorem Proving in Lean 4*.
-- Kurose and Ross, *Computer Networking: A Top-Down Approach*, chapter 3.
