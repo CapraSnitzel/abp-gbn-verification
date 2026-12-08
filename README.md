@@ -86,7 +86,7 @@ Every result in this repository holds under the following assumptions. They are 
 | ABP liveness | TLC | ☐ |
 | GBN safety (W = M − 1) | TLC | ☐ |
 | GBN liveness | TLC | ☐ |
-| Counterexample: ABP with reordering | TLC | ☐ |
+| Counterexample: ABP with reordering | TLC | ☑ | N = 3, capacity 2: `Safety` violated after 8 states, see `traces/abp-reordering.tlc` |
 | Counterexample: GBN with W = M | TLC | ☐ |
 | Counterexample: no fairness | TLC | ☐ |
 | ABP safety, unbounded | Lean | ☐ |
