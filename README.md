@@ -80,9 +80,9 @@ Every result in this repository holds under the following assumptions. They are 
 
 ## Results
 
-| Result | Tool | Status |
-| --- | --- | --- |
-| ABP safety | TLC | ☐ |
+| Result | Tool | Status | Details |
+| --- | --- | --- | --- |
+| ABP safety | TLC | ☑ | N = 3, capacity 2: 93 distinct states, diameter 14, no deadlock |
 | ABP liveness | TLC | ☐ |
 | GBN safety (W = M − 1) | TLC | ☐ |
 | GBN liveness | TLC | ☐ |
