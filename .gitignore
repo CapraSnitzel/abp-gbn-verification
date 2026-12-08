@@ -6,6 +6,7 @@ states/
 *.st
 *_TTrace_*.tla
 *_TTrace_*.bin
+*_trace_T*.tlc
 
 # Output files
 *.out
