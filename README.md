@@ -3,7 +3,7 @@
 Verification of the **Alternating Bit Protocol (ABP)** and **Go-Back-N (GBN)** with **TLA+** and **Lean 4**.
  
 CS-550 Formal Verification, EPFL, final group project 2026–2027.
-Team: _Richard Alexandru PETRE_, _Nail LARAQUI-HOUSSEINI_, _Adrian MARTINEZGAO_
+Team: _Richard Alexandru PETRE_, _Nail LARAQUI-HOUSSEINI_, _Adrian MARTINEZ GAO_
  
 ---
  
