@@ -52,13 +52,14 @@ ReceiveAck == /\ 0 < Len(ack_chan)
               /\ UNCHANGED <<rbit, data_chan, output>>
 
 ReceiveData == /\ 0 < Len(data_chan)
-               /\ Len(ack_chan) < CHAN_CAPACITY
                /\ LET m == Head(data_chan) IN 
                     /\ IF m.mbit = rbit
                        THEN /\ output' = Append(output, m.data) 
                             /\ rbit' = (rbit + 1) % 2
                        ELSE UNCHANGED <<rbit, output>>
-                    /\ ack_chan' = Append(ack_chan, [data |-> m.data, abit |-> m.mbit])
+                    /\ ack_chan' = IF Len(ack_chan) < CHAN_CAPACITY 
+                                   THEN Append(ack_chan, [data |-> m.data, abit |-> m.mbit])
+                                   ELSE ack_chan
                /\ data_chan' = Tail(data_chan)
                /\ UNCHANGED <<sbit, idx>>
 
@@ -98,5 +99,11 @@ Next == \/ SendData
         \/ DuplicateAck
         \/ Done
 
-Spec == Init /\ [][Next]_vars
+Spec == /\ Init 
+        /\ [][Next]_vars
+        /\ SF_vars(SendData)
+        /\ SF_vars(ReceiveData)
+        /\ SF_vars(ReceiveAck)
+
+Liveness == <>[][~(DuplicateData \/ DuplicateAck)]_vars => <>(output = Input)
 ====
