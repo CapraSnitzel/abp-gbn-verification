@@ -22,6 +22,8 @@ The project uses two complementary tools:
 abp-gbn-verification/
 ├── README.md
 ├── tla/                  # TLA+ specifications and TLC configurations
+│   ├── ABP_Inductive.tla
+│   ├── ABP_Inductive.cfg
 │   ├── ABP.tla
 │   ├── ABP.cfg
 │   ├── GBN.tla
@@ -80,6 +82,13 @@ Every result in this repository holds under the following assumptions. They are 
  
 - **Safety:** the receiver's output is always a prefix of the sender's input (in order, no loss, no duplication):
   `Len(output) <= N /\ output = SubSeq(Input, 1, Len(output))`
+- **Inductive invariant `Inv`** (in `tla/ABP_Inductive.tla`): a strengthening of safety that every step preserves, which is what the Lean proof needs. Besides safety, it states that:
+  - each bit equals its side's position modulo 2 (`sbit = idx % 2`, `rbit = Len(output) % 2`);
+  - the receiver is at most one message ahead of the sender (`Len(output) \in {idx, idx + 1}`);
+  - every message and ack in transit is for the current or the previous message, with the matching bit;
+  - an ack for the current message exists only once the receiver has delivered it;
+  - once the receiver has delivered the current message, only copies of it remain in the data channel;
+  - each channel is sorted by message index, old before new (this is where FIFO enters).
 - **Liveness:** if duplication eventually stops, every message is eventually delivered (TLC only):
   `<>[][~(DuplicateData \/ DuplicateAck)]_vars => <>(output = Input)`
  
@@ -89,6 +98,7 @@ Every result in this repository holds under the following assumptions. They are 
 | --- | --- | --- | --- |
 | ABP safety | TLC | ☑ | N = 3, capacity 2: 93 distinct states, diameter 14, no deadlock |
 | ABP liveness | TLC | ☑ | N = 3, capacity 2; strong fairness on the protocol actions; assumes finitely many duplications |
+| ABP inductive invariant `Inv` | TLC | ☑ | Checked from every state satisfying `Inv`. N = 3, capacity 2: exactly 93 states satisfy `Inv`, the same as the reachable states. Also passes with N = 4, capacity 2 |
 | GBN safety (W = M − 1) | TLC | ☐ | |
 | GBN liveness | TLC | ☐ | |
 | Counterexample: ABP with reordering | TLC | ☑ | N = 3, capacity 2: `Safety` violated after 8 states |
@@ -123,6 +133,15 @@ java -cp /path/to/tla2tools.jar tlc2.TLC -config ABP_Reorder.cfg ABP_Reorder.tla
 ```
  
 Each `.cfg` file lists the constants (bounds) and the properties being checked. `ABP.tla` is expected to pass; `ABP_Reorder.tla` is expected to violate `Safety`.
+ 
+**Inductiveness check.** `ABP_Inductive.tla` extends `ABP.tla` with the invariant `Inv` and an initial predicate `IndInit` that ranges over *every* state of bounded size satisfying `Inv`, not just the protocol's initial state. Checking `Inv` from there shows that every step preserves it:
+ 
+```sh
+cd tla
+java -cp /path/to/tla2tools.jar tlc2.TLC -config ABP_Inductive.cfg ABP_Inductive.tla
+```
+ 
+In VS Code, open `ABP_Inductive.tla` and run **TLA+: Check model with TLC**; the extension picks up `ABP_Inductive.cfg` automatically.
  
 ### Lean
  
