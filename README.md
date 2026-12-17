@@ -99,8 +99,8 @@ Every result in this repository holds under the following assumptions. They are 
 | ABP safety | TLC | ☑ | N = 3, capacity 2: 93 distinct states, diameter 14, no deadlock |
 | ABP liveness | TLC | ☑ | N = 3, capacity 2; strong fairness on the protocol actions; assumes finitely many duplications |
 | ABP inductive invariant `Inv` | TLC | ☑ | Checked from every state satisfying `Inv`. N = 3, capacity 2: exactly 93 states satisfy `Inv`, the same as the reachable states. Also passes with N = 4, capacity 2 |
-| GBN safety (W = M − 1) | TLC | ☐ | |
-| GBN liveness | TLC | ☐ | |
+| GBN safety (W = M − 1) | TLC | ☑ | N = 3, M = 3, W = 2, capacity 2: 408 distinct states, diameter 14, no deadlock |
+| GBN liveness | TLC | ☑ | N = 3, M = 3, capacity 2; strong fairness on `Send(base)`, `ReceiveData` and `ReceiveAck`; assumes finitely many duplications and that the expected message is eventually not lost |
 | Counterexample: ABP with reordering | TLC | ☑ | N = 3, capacity 2: `Safety` violated after 8 states |
 | Counterexample: no fairness | TLC | ☑ | `Liveness` violated: the system stops with a message ready to receive |
 | Counterexample: unlimited duplication | TLC | ☑ | `Liveness` violated despite fairness: stale copies starve the receiver |
