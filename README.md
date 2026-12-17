@@ -59,9 +59,10 @@ Every result in this repository holds under the following assumptions. They are 
 8. **No crashes:** both parties run forever and never lose their state.
 9. **Finite input:** the sender has a fixed list of N messages to deliver.
 10. **Nondeterministic timeouts:** the sender may retransmit at any moment, which covers every timeout policy.
-11. **Fairness (liveness only):** the protocol actions (sending, receiving a data message, receiving an ack) are strongly fair: an action that is enabled infinitely often eventually happens. The network actions (loss and duplication) have no fairness.
+11. **Fairness (liveness only):** the protocol actions are strongly fair: an action that is enabled infinitely often eventually happens. These actions are receiving a data message, receiving an ack, and sending. For sending, ABP has fairness on sending its single message; GBN has it on sending the oldest unacknowledged message (`Send(base)`), which models the retransmission timeout. The network actions (loss and duplication) have no fairness.
 12. **Finite duplication (liveness only):** the network duplicates messages only finitely often. Loss may continue forever. Without this assumption, the network can keep stale copies in the channel forever and starve the receiver (see `traces/`).
-13. **GBN parameters:** W ≥ 1, M ≥ 2, and W ≤ M − 1 for the correct protocol.
+13. **Eventual delivery of the expected message (GBN liveness only):** the network eventually stops losing the message the receiver is waiting for. Other messages and acks may still be lost forever. Without this assumption, the network can lose every copy of the expected message while delivering later ones, which the receiver discards. ABP does not need it because it has only one message in flight.
+14. **GBN parameters:** W ≥ 1, M ≥ 2, and W ≤ M − 1 for the correct protocol.
  
 ### Modelling
  
