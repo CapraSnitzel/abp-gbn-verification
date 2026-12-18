@@ -1,3 +1,7 @@
+import AbpGbn.ListLemmas
+
+open ListLemmas
+
 namespace ABP
 
 structure DataMsg where
@@ -114,19 +118,6 @@ theorem inv_sendData (n : Nat) (s : State) (hlt : s.idx < n) (h : Inv n s) :
         simp
   }
 
-theorem mem_of_lose {α : Type} {l : List α} {i : Nat} {x : α}
-    (hx : x ∈ l.take i ++ l.drop (i + 1)) : x ∈ l := by
-  grind
-
-theorem sorted_of_lose {α : Type} {R : α → α → Prop} {l : List α} (i : Nat)
-    (hp : l.Pairwise R) : (l.take i ++ l.drop (i + 1)).Pairwise R := by
-  refine hp.sublist ?_
-  conv => rhs; rw [← List.take_append_drop i l]
-  apply List.Sublist.append
-  · exact List.Sublist.refl _
-  · rw [show List.drop (i + 1) l = List.drop 1 (List.drop i l) by simp [List.drop_drop]]
-    apply List.drop_sublist
-
 theorem inv_loseData (n : Nat) (s : State) (i : Nat) (h : Inv n s) :
     Inv n { s with dataChan := s.dataChan.take i ++ s.dataChan.drop (i + 1) } := by
   exact { h with
@@ -163,34 +154,6 @@ theorem inv_loseAck (n : Nat) (s : State) (i : Nat) (h : Inv n s) :
       apply sorted_of_lose
       exact h.ack_sorted
   }
-
-theorem mem_of_duplicate {α : Type} {l : List α} {i : Nat} {x : α} (hi: i < l.length)
-    (hx : x ∈ l.take i ++ [l[i]] ++ l.drop i) : x ∈ l := by
-  grind
-
-theorem sorted_of_duplicate {α : Type} {R : α → α → Prop} {l : List α} (i : Nat)
-    (hp: l.Pairwise R) (hi: i < l.length) (hrefl : ∀ a, R a a) : (l.take i ++ [l[i]]++ l.drop i).Pairwise R := by
-  have hs := hp
-  rw [← List.take_append_drop i l] at hs
-  rw [List.pairwise_append] at hs
-  obtain ⟨hA, hB, hAB⟩ := hs
-  simp
-  rw [List.pairwise_append]
-  refine ⟨?_, ?_, ?_⟩
-  · grind
-  · grind
-  · intro a h1 b h2
-    have htake : List.take (i + 1) l = List.take i l ++ [l[i]] := by simp
-    rw [htake] at h1
-    simp only [List.mem_append, List.mem_singleton] at h1
-    rcases h1 with h1 | h1
-    · grind
-    · subst h1
-      rw [List.drop_eq_getElem_cons hi] at h2 hB   -- Stage 2
-      simp only [List.mem_cons] at h2
-      rcases h2 with h2 | h2
-      · grind
-      · exact (List.pairwise_cons.mp hB).1 b h2
 
 theorem inv_duplicateData (n : Nat) (s : State) (i : Nat)
   (hi : i < s.dataChan.length) (h : Inv n s) :
@@ -232,14 +195,6 @@ theorem inv_duplicateAck (n : Nat) (s : State) (i : Nat)
       · exact h.ack_sorted
       · simp
   }
-
-theorem mem_of_tail {α : Type} {l rest : List α} {a x : α}
-    (hc : l = a :: rest) (hx : x ∈ rest) : x ∈ l := by
-  grind
-
-theorem sorted_of_tail {α : Type} {R : α → α → Prop} {l rest : List α} {a : α}
-    (hc : l = a :: rest) (hp : l.Pairwise R) : rest.Pairwise R := by
-  grind
 
 theorem inv_receiveAckOld (n : Nat) (s : State) (a : AckMsg) (rest : List AckMsg)
     (hc : s.ackChan = a :: rest) (_hb : a.abit ≠ s.sbit) (h : Inv n s) :
