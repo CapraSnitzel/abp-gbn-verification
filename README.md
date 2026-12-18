@@ -39,6 +39,7 @@ abp-gbn-verification/
 │   ├── lean-toolchain
 │   ├── AbpGbn.lean           # root module, imports the files below
 │   └── AbpGbn/
+│       ├── ListLemmas.lean   # list lemmas shared by ABP and GBN
 │       ├── ABP.lean
 │       └── GBN.lean
 └── traces/                   # saved TLC counterexample traces
