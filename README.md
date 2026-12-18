@@ -21,27 +21,31 @@ The project uses two complementary tools:
 ```
 abp-gbn-verification/
 ├── README.md
-├── tla/                  # TLA+ specifications and TLC configurations
-│   ├── ABP_Inductive.tla
+├── tla/                      # TLA+ specifications and TLC configurations
 │   ├── ABP_Inductive.cfg
-│   ├── ABP.tla
+│   ├── ABP_Inductive.tla     # inductive invariant check for ABP
 │   ├── ABP.cfg
-│   ├── GBN.tla
+│   ├── ABP.tla
+│   ├── GBN_Inductive.cfg
+│   ├── GBN_Inductive.tla     # inductive invariant check for GBN
 │   ├── GBN.cfg
-|   ├── GBN_Inductive.tla
-|   ├── GBN_Inductive.cfg
-│   └── variants/         # broken variants (reordering, W = M, no fairness)
-├── lean/                 # Lean 4 project (Lake + Mathlib)
+│   ├── GBN.tla
+│   └── variants/             # broken variants, expected to fail
+│       ├── ABP_Reorder.tla
+│       └── ABP_Reorder.cfg
+├── lean/                     # Lean 4 project (Lake, no Mathlib)
 │   ├── lakefile.lean
+│   ├── lake-manifest.json
 │   ├── lean-toolchain
+│   ├── AbpGbn.lean           # root module, imports the files below
 │   └── AbpGbn/
 │       ├── ABP.lean
 │       └── GBN.lean
-└── traces/               # saved TLC counterexample traces
+└── traces/                   # saved TLC counterexample traces
+    ├── README.md
+    └── *.tlc
 ```
- 
-_The file layout is a plan and will be updated as the project evolves._
- 
+  
 ## Assumptions
  
 Every result in this repository holds under the following assumptions. They are shared by the TLA+ and Lean models.
@@ -68,18 +72,18 @@ Every result in this repository holds under the following assumptions. They are 
  
 ### Modelling
  
-14. **Data independence:** message contents are represented by their index in the input.
-15. **Ghost indices:** each message carries its true index for the proofs only; the protocol never reads it.
-16. **Bounded channels in TLC:** each channel holds at most `CHAN_CAPACITY` messages. When the receiver sends an ack and the ack channel is full, the ack is dropped, which counts as a loss (assumption 1). The receiver never waits for the network.
-17. **TLC bounds:** model-checking results hold for the bounds given in each `.cfg` file.
-18. **Abstraction level:** we model the protocol logic, not real packets, headers or timers.
+15. **Data independence:** message contents are represented by their index in the input.
+16. **Ghost indices:** each message carries its true index for the proofs only; the protocol never reads it.
+17. **Bounded channels in TLC:** each channel holds at most `CHAN_CAPACITY` messages. When the receiver sends an ack and the ack channel is full, the ack is dropped, which counts as a loss (assumption 1). The receiver never waits for the network.
+18. **TLC bounds:** model-checking results hold for the bounds given in each `.cfg` file.
+19. **Abstraction level:** we model the protocol logic, not real packets, headers or timers.
  
 ### Deliberately violated in broken variants
  
 - FIFO (3) → reordering channel (`tla/variants/ABP_Reorder.tla`)
 - Fairness (11) → liveness without fairness
 - Finite duplication (12) → liveness with unlimited duplication
-- W ≤ M − 1 (13) → GBN with W = M
+- W ≤ M − 1 (14) → GBN with W = M
  
 ## Properties
  
@@ -89,6 +93,7 @@ Every result in this repository holds under the following assumptions. They are 
   - each bit equals its side's position modulo 2 (`sbit = idx % 2`, `rbit = Len(output) % 2`);
   - the receiver is at most one message ahead of the sender (`Len(output) \in {idx, idx + 1}`);
   - every message and ack in transit is for the current or the previous message, with the matching bit;
+  - every data message in transit carries a valid input index (`data < N`). In TLA+ this follows from `TypeOK`; in Lean, `data : Nat` allows any number, so `Inv` states it explicitly;
   - an ack for the current message exists only once the receiver has delivered it;
   - once the receiver has delivered the current message, only copies of it remain in the data channel;
   - each channel is sorted by message index, old before new (this is where FIFO enters).
@@ -117,10 +122,10 @@ Every result in this repository holds under the following assumptions. They are 
 | GBN liveness | TLC | ☑ | N = 3, M = 3, W = 2, capacity 2; strong fairness on `Send(base)`, `ReceiveData` and `ReceiveAck`; assumes finitely many duplications and that the expected message is eventually not lost |
 | GBN inductive invariant `Inv` | TLC | ☑ | Checked from every state satisfying `Inv`. N = 3, M = 3, W = 2, capacity 2: 410 states satisfy `Inv` (408 are reachable). Also passes with N = 4, M = 4, W = 3, capacity 3 (9,368 states). Fails with W = M, as expected |
 | Counterexample: ABP with reordering | TLC | ☑ | N = 3, capacity 2: `Safety` violated after 8 states |
-| Counterexample: no fairness | TLC | ☑ | `Liveness` violated: the system stops with a message ready to receive |
-| Counterexample: unlimited duplication | TLC | ☑ | `Liveness` violated despite fairness: stale copies starve the receiver |
+| Counterexample: ABP without fairness | TLC | ☑ | `Liveness` violated: the system stops with a message ready to receive |
+| Counterexample: ABP with unlimited duplication | TLC | ☑ | `Liveness` violated despite fairness: stale copies starve the receiver |
 | Counterexample: GBN with W = M | TLC | ☐ | |
-| ABP safety, unbounded | Lean | ☐ | |
+| ABP safety, unbounded | Lean | ☑ | `ABP.safety` in `lean/AbpGbn/ABP.lean`: every reachable state is safe, for every N, with unbounded channels. Proved through the inductive invariant `Inv` (13 fields) |
 | GBN safety, all M and W with W ≤ M − 1 | Lean | ☐ | |
 | Counterexamples replayed | Lean | ☐ | |
  
@@ -142,21 +147,23 @@ From the command line:
 ```sh
 cd tla
 java -cp /path/to/tla2tools.jar tlc2.TLC -config ABP.cfg ABP.tla
- 
+java -cp /path/to/tla2tools.jar tlc2.TLC -config GBN.cfg GBN.tla
+
 cd variants
 java -cp /path/to/tla2tools.jar tlc2.TLC -config ABP_Reorder.cfg ABP_Reorder.tla
 ```
- 
-Each `.cfg` file lists the constants (bounds) and the properties being checked. `ABP.tla` is expected to pass; `ABP_Reorder.tla` is expected to violate `Safety`.
+
+Each `.cfg` file lists the constants (bounds) and the properties being checked. `ABP.tla` and `GBN.tla` are expected to pass; the files in `variants/` are expected to violate the property named in the Results table.
  
 **Inductiveness check.** `ABP_Inductive.tla` extends `ABP.tla` with the invariant `Inv` and an initial predicate `IndInit` that ranges over *every* state of bounded size satisfying `Inv`, not just the protocol's initial state. Checking `Inv` from there shows that every step preserves it:
  
 ```sh
 cd tla
 java -cp /path/to/tla2tools.jar tlc2.TLC -config ABP_Inductive.cfg ABP_Inductive.tla
+java -cp /path/to/tla2tools.jar tlc2.TLC -config GBN_Inductive.cfg GBN_Inductive.tla
 ```
  
-In VS Code, open `ABP_Inductive.tla` and run **TLA+: Check model with TLC**; the extension picks up `ABP_Inductive.cfg` automatically.
+In VS Code, open `ABP_Inductive.tla` or `GBN_Inductive.tla` and run **TLA+: Check model with TLC**; the extension picks up the matching `.cfg` file automatically.
  
 ### Lean
  
@@ -168,7 +175,7 @@ lake build
 A successful `lake build` means every theorem is checked by Lean. To confirm that no proof is left unfinished:
  
 ```sh
-grep -rn "sorry" lean/AbpGbn
+grep -rn "sorry" AbpGbn
 ```
  
 This should print nothing.
