@@ -69,4 +69,28 @@ The specifications in `../tla/` are the correct versions. To reproduce a trace, 
 | **Length** | Loop from state 9 to state 13 |
  
 **What it shows:** in every round of the loop, the sender sends the new message 2, the network loses it, the network duplicates a stale copy of message 1, and the receiver takes the stale copy, discards it and acks it. All three protocol actions fire infinitely often, so the fairness conditions hold, yet message 2 is never delivered. Fairness on actions is not fairness on messages: with unlimited loss and duplication, the network can keep the channel full of stale copies forever. The current `Liveness` property therefore assumes that duplication happens only finitely often.
+
+### `gbn-window-equals-modulus.tlc`
+
+| | |
+| --- | --- |
+| **Spec** | `tla/GBN.tla`, unchanged |
+| **Change** | None in the spec: only the constants, in `tla/variants/GBN_WM.cfg`, set W = M |
+| **Constants** | `N = 3`, `M = 2`, `W = 2`, `CHAN_CAPACITY = 2` |
+| **Violated** | `Safety` |
+| **Length** | 7 states |
+
+**What it shows:** the sender sends messages 0 and 1, then resends message 0 before any ack arrives. The receiver accepts 0 and 1 and now expects message 2, whose sequence number is 2 mod 2 = 0. The stale copy of message 0 also has sequence number 0, so the receiver accepts it as message 2: `output = <<0, 1, 0>>`. With a window of M messages, two messages in flight can share a sequence number, so the receiver cannot tell an old message from a new one. GBN therefore needs W ≤ M − 1. No loss or duplication action is involved: retransmission alone is enough.
+
+### `gbn-reordering.tlc`
+
+| | |
+| --- | --- |
+| **Spec** | `tla/variants/GBN_Reorder.tla` |
+| **Change** | In `ReceiveData`, the receiver takes the data message at any position of `data_chan` instead of the head, so the data channel is no longer FIFO. Everything else is identical to `tla/GBN.tla`. |
+| **Constants** | `N = 4`, `M = 3`, `W = 2`, `CHAN_CAPACITY = 2` |
+| **Violated** | `Safety` |
+| **Length** | 10 states |
+
+**What it shows:** message 0 is sent twice, and one copy is delivered, leaving a stale copy in the channel. The receiver then takes messages 1 and 2 before the stale copy, so it moves on to message 3, whose sequence number is 3 mod 3 = 0. The stale copy of message 0 then arrives with sequence number 0 and is accepted as message 3: `output = <<0, 1, 2, 0>>`. With a FIFO channel, the stale copy would have arrived first, while the receiver expected message 1, and been discarded. The window W = 2 ≤ M − 1 is correct on a FIFO channel, so GBN, like ABP, depends on the FIFO assumption. With `N = 3`, the same run is caught by `TypeOK` instead, because the stale copy would be a fourth message.
  
