@@ -28,6 +28,8 @@ abp-gbn-verification/
 │   ├── ABP.cfg
 │   ├── GBN.tla
 │   ├── GBN.cfg
+|   ├── GBN_Inductive.tla
+|   ├── GBN_Inductive.cfg
 │   └── variants/         # broken variants (reordering, W = M, no fairness)
 ├── lean/                 # Lean 4 project (Lake + Mathlib)
 │   ├── lakefile.lean
@@ -57,7 +59,7 @@ Every result in this repository holds under the following assumptions. They are 
  
 7. **Two parties, one direction:** one sender and one receiver; data flows one way and acks flow back.
 8. **No crashes:** both parties run forever and never lose their state.
-9. **Finite input:** the sender has a fixed list of N messages to deliver.
+9. **Finite input:** the sender has a fixed list of N messages to deliver. In GBN, the sender may send any message in its window, in any order.
 10. **Nondeterministic timeouts:** the sender may retransmit at any moment, which covers every timeout policy.
 11. **Fairness (liveness only):** the protocol actions are strongly fair: an action that is enabled infinitely often eventually happens. These actions are receiving a data message, receiving an ack, and sending. For sending, ABP has fairness on sending its single message; GBN has it on sending the oldest unacknowledged message (`Send(base)`), which models the retransmission timeout. The network actions (loss and duplication) have no fairness.
 12. **Finite duplication (liveness only):** the network duplicates messages only finitely often. Loss may continue forever. Without this assumption, the network can keep stale copies in the channel forever and starve the receiver (see `traces/`).
@@ -81,17 +83,28 @@ Every result in this repository holds under the following assumptions. They are 
  
 ## Properties
  
-- **Safety:** the receiver's output is always a prefix of the sender's input (in order, no loss, no duplication):
+- **Safety:** the receiver's output is always a prefix of the sender's input (in order, no loss, no duplication). ABP and GBN use the same definition:
   `Len(output) <= N /\ output = SubSeq(Input, 1, Len(output))`
-- **Inductive invariant `Inv`** (in `tla/ABP_Inductive.tla`): a strengthening of safety that every step preserves, which is what the Lean proof needs. Besides safety, it states that:
+- **ABP inductive invariant `Inv`** (in `tla/ABP_Inductive.tla`): a strengthening of safety that every step preserves, which is what the Lean proof needs. Besides safety, it states that:
   - each bit equals its side's position modulo 2 (`sbit = idx % 2`, `rbit = Len(output) % 2`);
   - the receiver is at most one message ahead of the sender (`Len(output) \in {idx, idx + 1}`);
   - every message and ack in transit is for the current or the previous message, with the matching bit;
   - an ack for the current message exists only once the receiver has delivered it;
   - once the receiver has delivered the current message, only copies of it remain in the data channel;
   - each channel is sorted by message index, old before new (this is where FIFO enters).
-- **Liveness:** if duplication eventually stops, every message is eventually delivered (TLC only):
-  `<>[][~(DuplicateData \/ DuplicateAck)]_vars => <>(output = Input)`
+- **GBN inductive invariant `Inv`** (in `tla/GBN_Inductive.tla`): the same role for GBN. Besides safety, it states that:
+  - the receiver has delivered exactly the messages before `expected` (`Len(output) = expected`);
+  - the receiver is at most W messages ahead of the sender (`base <= expected <= base + W`);
+  - every data message in transit has sequence number equal to its index modulo M, lies in the sender's window (`x < base + W`), and is at most W messages behind the receiver (`expected <= x + W`);
+  - a data message ahead of another in the channel is less than W indices above it (`x < y + W`); this is where FIFO enters;
+  - every ack in transit is for an index between `base` and `expected`, and acks are in non-decreasing order of index.
+
+  An ack carries only an index modulo M; `AckIdx` recovers the true index from `base`, which is unambiguous because every ack is within W ≤ M − 1 of `base`.
+- **Liveness:** every message is eventually delivered (TLC only), under the assumptions of the protocol:
+  - ABP, if duplication eventually stops:
+    `<>[][~(DuplicateData \/ DuplicateAck)]_vars => <>(output = Input)`
+  - GBN, if duplication eventually stops and the expected message is eventually not lost:
+    `<>[][~(DuplicateData \/ DuplicateAck \/ LoseExpected)]_vars => <>(output = Input)`
  
 ## Results
  
@@ -101,7 +114,8 @@ Every result in this repository holds under the following assumptions. They are 
 | ABP liveness | TLC | ☑ | N = 3, capacity 2; strong fairness on the protocol actions; assumes finitely many duplications |
 | ABP inductive invariant `Inv` | TLC | ☑ | Checked from every state satisfying `Inv`. N = 3, capacity 2: exactly 93 states satisfy `Inv`, the same as the reachable states. Also passes with N = 4, capacity 2 |
 | GBN safety (W = M − 1) | TLC | ☑ | N = 3, M = 3, W = 2, capacity 2: 408 distinct states, diameter 14, no deadlock |
-| GBN liveness | TLC | ☑ | N = 3, M = 3, capacity 2; strong fairness on `Send(base)`, `ReceiveData` and `ReceiveAck`; assumes finitely many duplications and that the expected message is eventually not lost |
+| GBN liveness | TLC | ☑ | N = 3, M = 3, W = 2, capacity 2; strong fairness on `Send(base)`, `ReceiveData` and `ReceiveAck`; assumes finitely many duplications and that the expected message is eventually not lost |
+| GBN inductive invariant `Inv` | TLC | ☑ | Checked from every state satisfying `Inv`. N = 3, M = 3, W = 2, capacity 2: 410 states satisfy `Inv` (408 are reachable). Also passes with N = 4, M = 4, W = 3, capacity 3 (9,368 states). Fails with W = M, as expected |
 | Counterexample: ABP with reordering | TLC | ☑ | N = 3, capacity 2: `Safety` violated after 8 states |
 | Counterexample: no fairness | TLC | ☑ | `Liveness` violated: the system stops with a message ready to receive |
 | Counterexample: unlimited duplication | TLC | ☑ | `Liveness` violated despite fairness: stale copies starve the receiver |
