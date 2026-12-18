@@ -31,8 +31,11 @@ abp-gbn-verification/
 │   ├── GBN.cfg
 │   ├── GBN.tla
 │   └── variants/             # broken variants, expected to fail
-│       ├── ABP_Reorder.tla
-│       └── ABP_Reorder.cfg
+│       ├── ABP_Reorder.tla   # ABP with a reordering data channel
+|       ├── ABP_Reorder.cfg
+|       ├── GBN_Reorder.tla   # GBN with a reordering data channel
+|       ├── GBN_Reorder.cfg
+│       └── GBN_WM.cfg        # GBN.tla with W = M
 ├── lean/                     # Lean 4 project (Lake, no Mathlib)
 │   ├── lakefile.lean
 │   ├── lake-manifest.json
@@ -84,7 +87,7 @@ Every result in this repository holds under the following assumptions. They are 
 - FIFO (3) → reordering channel (`tla/variants/ABP_Reorder.tla`)
 - Fairness (11) → liveness without fairness
 - Finite duplication (12) → liveness with unlimited duplication
-- W ≤ M − 1 (14) → GBN with W = M
+- W ≤ M − 1 (14) → GBN with W = M (`tla/variants/GBN_WM.cfg`)
  
 ## Properties
  
@@ -125,7 +128,8 @@ Every result in this repository holds under the following assumptions. They are 
 | Counterexample: ABP with reordering | TLC | ☑ | N = 3, capacity 2: `Safety` violated after 8 states |
 | Counterexample: ABP without fairness | TLC | ☑ | `Liveness` violated: the system stops with a message ready to receive |
 | Counterexample: ABP with unlimited duplication | TLC | ☑ | `Liveness` violated despite fairness: stale copies starve the receiver |
-| Counterexample: GBN with W = M | TLC | ☐ | |
+| Counterexample: GBN with W = M | TLC | ☑ | N = 3, M = 2, W = 2, capacity 2: `Safety` violated after 7 states; a stale message 0 is accepted as message 2 |
+| Counterexample: GBN with reordering | TLC | ☑ | N = 4, M = 3, W = 2, capacity 2: `Safety` violated after 10 states; a stale message 0 is accepted as message 3 |
 | ABP safety, unbounded | Lean | ☑ | `ABP.safety` in `lean/AbpGbn/ABP.lean`: every reachable state is safe, for every N, with unbounded channels. Proved through the inductive invariant `Inv` (13 fields) |
 | GBN safety, all M and W with W ≤ M − 1 | Lean | ☐ | |
 | Counterexamples replayed | Lean | ☐ | |
@@ -141,7 +145,7 @@ Sanity check: removing the receiver's bit check violates `Safety`, even without 
  
 ### TLA+
  
-With the VS Code extension: open a `.tla` file and run **TLA+: Check model with TLC**.
+With the VS Code extension: open a `.tla` file and run **TLA+: Check model with TLC**; the extension uses the `.cfg` file with the same name. `GBN_WM.cfg` has a different name from its spec, so run it from the command line.
  
 From the command line:
  
@@ -150,8 +154,11 @@ cd tla
 java -cp /path/to/tla2tools.jar tlc2.TLC -config ABP.cfg ABP.tla
 java -cp /path/to/tla2tools.jar tlc2.TLC -config GBN.cfg GBN.tla
 
+java -cp /path/to/tla2tools.jar tlc2.TLC -config variants/GBN_WM.cfg GBN.tla
+
 cd variants
 java -cp /path/to/tla2tools.jar tlc2.TLC -config ABP_Reorder.cfg ABP_Reorder.tla
+java -cp /path/to/tla2tools.jar tlc2.TLC -config GBN_Reorder.cfg GBN_Reorder.tla
 ```
 
 Each `.cfg` file lists the constants (bounds) and the properties being checked. `ABP.tla` and `GBN.tla` are expected to pass; the files in `variants/` are expected to violate the property named in the Results table.
