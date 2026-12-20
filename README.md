@@ -38,6 +38,13 @@ abp-gbn-verification/
 │       ├── ABP_Reorder.tla
 │       └── ABP_Reorder.cfg
 ├── lean/                             # Lean 4 project (Lake, no Mathlib)
+│   └── variants/             # broken variants, expected to fail
+│       ├── ABP_Reorder.tla   # ABP with a reordering data channel
+|       ├── ABP_Reorder.cfg
+|       ├── GBN_Reorder.tla   # GBN with a reordering data channel
+|       ├── GBN_Reorder.cfg
+│       └── GBN_WM.cfg        # GBN.tla with W = M
+├── lean/                     # Lean 4 project (Lake, no Mathlib)
 │   ├── lakefile.lean
 │   ├── lake-manifest.json
 │   ├── lean-toolchain
@@ -88,7 +95,7 @@ Every result in this repository holds under the following assumptions. They are 
 - FIFO (3) → reordering channel (`tla/variants/ABP_Reorder.tla`)
 - Fairness (11) → liveness without fairness
 - Finite duplication (12) → liveness with unlimited duplication
-- W ≤ M − 1 (14) → GBN with W = M
+- W ≤ M − 1 (14) → GBN with W = M (`tla/variants/GBN_WM.cfg`)
  
 ## Properties
  
@@ -129,7 +136,8 @@ Every result in this repository holds under the following assumptions. They are 
 | Counterexample: ABP with reordering | TLC | ☑ | N = 3, capacity 2: `Safety` violated after 8 states |
 | Counterexample: ABP without fairness | TLC | ☑ | `Liveness` violated: the system stops with a message ready to receive |
 | Counterexample: ABP with unlimited duplication | TLC | ☑ | `Liveness` violated despite fairness: stale copies starve the receiver |
-| Counterexample: GBN with W = M | TLC | ☐ | |
+| Counterexample: GBN with W = M | TLC | ☑ | N = 3, M = 2, W = 2, capacity 2: `Safety` violated after 7 states; a stale message 0 is accepted as message 2 |
+| Counterexample: GBN with reordering | TLC | ☑ | N = 4, M = 3, W = 2, capacity 2: `Safety` violated after 10 states; a stale message 0 is accepted as message 3 |
 | ABP safety, unbounded | Lean | ☑ | `ABP.safety` in `lean/AbpGbn/ABP.lean`: every reachable state is safe, for every N, with unbounded channels. Proved through the inductive invariant `Inv` (13 fields) |
 | GBN safety, all M and W with W ≤ M − 1 | Lean | ☐ | |
 | Counterexamples replayed | Lean | ☐ | |
@@ -147,7 +155,7 @@ Larger configurations for ABP (up to N = 10, capacity 6) also pass; see [`tla/bo
  
 ### TLA+
  
-With the VS Code extension: open a `.tla` file and run **TLA+: Check model with TLC**.
+With the VS Code extension: open a `.tla` file and run **TLA+: Check model with TLC**; the extension uses the `.cfg` file with the same name. `GBN_WM.cfg` has a different name from its spec, so run it from the command line.
  
 From the command line, use `tla/run_tlc.sh` (macOS and Linux). It runs TLC with all CPU cores, finds `tla2tools.jar` in the TLA+ VS Code extension, and works from any folder of the repository. Spec and configuration paths are relative to `tla/`:
  
@@ -155,6 +163,8 @@ From the command line, use `tla/run_tlc.sh` (macOS and Linux). It runs TLC with 
 ./tla/run_tlc.sh -config ABP.cfg ABP.tla
 ./tla/run_tlc.sh -config GBN.cfg GBN.tla
 ./tla/run_tlc.sh -config variants/ABP_Reorder.cfg variants/ABP_Reorder.tla
+./tla/run_tlc.sh -config variants/GBN_WM.cfg GBN.tla
+./tla/run_tlc.sh -config variants/GBN_Reorder.cfg variants/GBN_Reorder.tla
 ```
  
 If the script cannot find `tla2tools.jar` (for example, without the VS Code extension), download it from the [TLA+ releases](https://github.com/tlaplus/tlaplus/releases) and point to it:
