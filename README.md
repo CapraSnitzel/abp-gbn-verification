@@ -21,28 +21,32 @@ The project uses two complementary tools:
 ```
 abp-gbn-verification/
 ├── README.md
-├── tla/                      # TLA+ specifications and TLC configurations
+├── tla/                              # TLA+ specifications and TLC configurations
+│   ├── run_tlc.sh                    # runs TLC; finds tla2tools.jar automatically
 │   ├── ABP_Inductive.cfg
-│   ├── ABP_Inductive.tla     # inductive invariant check for ABP
+│   ├── ABP_Inductive.tla             # inductive invariant check for ABP
 │   ├── ABP.cfg
 │   ├── ABP.tla
 │   ├── GBN_Inductive.cfg
-│   ├── GBN_Inductive.tla     # inductive invariant check for GBN
+│   ├── GBN_Inductive.tla             # inductive invariant check for GBN
 │   ├── GBN.cfg
 │   ├── GBN.tla
-│   └── variants/             # broken variants, expected to fail
+│   ├── bounds/                       # larger configurations for scalability runs
+│   │   ├── README.md
+│   │   └── *.cfg
+│   └── variants/                     # broken variants, expected to fail
 │       ├── ABP_Reorder.tla
 │       └── ABP_Reorder.cfg
-├── lean/                     # Lean 4 project (Lake, no Mathlib)
+├── lean/                             # Lean 4 project (Lake, no Mathlib)
 │   ├── lakefile.lean
 │   ├── lake-manifest.json
 │   ├── lean-toolchain
-│   ├── AbpGbn.lean           # root module, imports the files below
+│   ├── AbpGbn.lean                   # root module, imports the files below
 │   └── AbpGbn/
-│       ├── ListLemmas.lean   # list lemmas shared by ABP and GBN
+│       ├── ListLemmas.lean           # list lemmas shared by ABP and GBN
 │       ├── ABP.lean
 │       └── GBN.lean
-└── traces/                   # saved TLC counterexample traces
+└── traces/                           # saved TLC counterexample traces
     ├── README.md
     └── *.tlc
 ```
@@ -118,7 +122,7 @@ Every result in this repository holds under the following assumptions. They are 
 | --- | --- | --- | --- |
 | ABP safety | TLC | ☑ | N = 3, capacity 2: 93 distinct states, diameter 14, no deadlock |
 | ABP liveness | TLC | ☑ | N = 3, capacity 2; strong fairness on the protocol actions; assumes finitely many duplications |
-| ABP inductive invariant `Inv` | TLC | ☑ | Checked from every state satisfying `Inv`. N = 3, capacity 2: exactly 93 states satisfy `Inv`, the same as the reachable states. Also passes with N = 4, capacity 2 |
+| ABP inductive invariant `Inv` | TLC | ☑ | Checked from every state satisfying `Inv`. N = 3, capacity 2: exactly 93 states satisfy `Inv`, the same as the reachable states. N = 4, capacity 3: 276 states satisfy `Inv`, again exactly the reachable states (24 minutes, see [`tla/bounds/README.md`](tla/bounds/README.md)) |
 | GBN safety (W = M − 1) | TLC | ☑ | N = 3, M = 3, W = 2, capacity 2: 408 distinct states, diameter 14, no deadlock |
 | GBN liveness | TLC | ☑ | N = 3, M = 3, W = 2, capacity 2; strong fairness on `Send(base)`, `ReceiveData` and `ReceiveAck`; assumes finitely many duplications and that the expected message is eventually not lost |
 | GBN inductive invariant `Inv` | TLC | ☑ | Checked from every state satisfying `Inv`. N = 3, M = 3, W = 2, capacity 2: 410 states satisfy `Inv` (408 are reachable). Also passes with N = 4, M = 4, W = 3, capacity 3 (9,368 states). Fails with W = M, as expected |
@@ -132,40 +136,48 @@ Every result in this repository holds under the following assumptions. They are 
  
 Sanity check: removing the receiver's bit check violates `Safety`, even without network duplication, because retransmission alone creates duplicates. All counterexample traces are documented in [`traces/README.md`](traces/README.md).
  
+Larger configurations for ABP (up to N = 10, capacity 6) also pass; see [`tla/bounds/README.md`](tla/bounds/README.md).
+ 
 ## Building and checking
  
 ### Requirements
  
-- Java 11 or later and the TLA+ tools (`tla2tools.jar`), or the TLA+ VS Code extension
+- Java 11 or later and the TLA+ tools (`tla2tools.jar`). The TLA+ VS Code extension includes `tla2tools.jar`.
 - [`elan`](https://github.com/leanprover/elan), which installs the Lean version pinned in `lean/lean-toolchain` (`leanprover/lean4:v4.34.1`, the course toolchain)
  
 ### TLA+
  
 With the VS Code extension: open a `.tla` file and run **TLA+: Check model with TLC**.
  
-From the command line:
+From the command line, use `tla/run_tlc.sh` (macOS and Linux). It runs TLC with all CPU cores, finds `tla2tools.jar` in the TLA+ VS Code extension, and works from any folder of the repository. Spec and configuration paths are relative to `tla/`:
  
 ```sh
-cd tla
-java -cp /path/to/tla2tools.jar tlc2.TLC -config ABP.cfg ABP.tla
-java -cp /path/to/tla2tools.jar tlc2.TLC -config GBN.cfg GBN.tla
-
-cd variants
-java -cp /path/to/tla2tools.jar tlc2.TLC -config ABP_Reorder.cfg ABP_Reorder.tla
+./tla/run_tlc.sh -config ABP.cfg ABP.tla
+./tla/run_tlc.sh -config GBN.cfg GBN.tla
+./tla/run_tlc.sh -config variants/ABP_Reorder.cfg variants/ABP_Reorder.tla
 ```
-
+ 
+If the script cannot find `tla2tools.jar` (for example, without the VS Code extension), download it from the [TLA+ releases](https://github.com/tlaplus/tlaplus/releases) and point to it:
+ 
+```sh
+export TLA2TOOLS=/path/to/tla2tools.jar
+```
+ 
+On the first use after cloning, make the script executable with `chmod +x tla/run_tlc.sh` if needed. On Windows, run TLC directly: `java -cp path\to\tla2tools.jar tlc2.TLC -workers auto -config ABP.cfg ABP.tla` from the `tla` folder.
+ 
 Each `.cfg` file lists the constants (bounds) and the properties being checked. `ABP.tla` and `GBN.tla` are expected to pass; the files in `variants/` are expected to violate the property named in the Results table.
  
 **Inductiveness check.** `ABP_Inductive.tla` extends `ABP.tla` with the invariant `Inv` and an initial predicate `IndInit` that ranges over *every* state of bounded size satisfying `Inv`, not just the protocol's initial state. Checking `Inv` from there shows that every step preserves it:
  
 ```sh
-cd tla
-java -cp /path/to/tla2tools.jar tlc2.TLC -config ABP_Inductive.cfg ABP_Inductive.tla
-java -cp /path/to/tla2tools.jar tlc2.TLC -config GBN_Inductive.cfg GBN_Inductive.tla
+./tla/run_tlc.sh -config ABP_Inductive.cfg ABP_Inductive.tla
+./tla/run_tlc.sh -config GBN_Inductive.cfg GBN_Inductive.tla
 ```
  
 In VS Code, open `ABP_Inductive.tla` or `GBN_Inductive.tla` and run **TLA+: Check model with TLC**; the extension picks up the matching `.cfg` file automatically.
  
+**Larger bounds.** The configurations in `tla/bounds/` check ABP with larger constants. Commands and results are in [`tla/bounds/README.md`](tla/bounds/README.md).
+
 ### Lean
  
 ```sh
