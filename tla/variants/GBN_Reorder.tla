@@ -113,7 +113,7 @@ ReceiveData == /\ 0 < Len(data_chan)
                /\ \E i \in 1..Len(data_chan) :
                     LET m == data_chan[i]
                         accept == m.seq = expected % M
-                        next == IF accept THEN Append(output, m.data) ELSE output
+                        next == IF accept THEN expected + 1 ELSE expected
                     IN /\ output' = IF accept THEN Append(output, m.data) ELSE output
                        /\ expected' = next
                        /\ ack_chan' = IF Len(ack_chan) < CHAN_CAPACITY
@@ -141,11 +141,13 @@ LoseAck == /\ 0 < Len(ack_chan)
 \* Any message may be duplicated; the copy is placed right after the
 \* original, so the channel order is preserved.
 DuplicateData == /\ 0 < Len(data_chan)
+                 /\ Len(data_chan) < CHAN_CAPACITY
                  /\ \E i \in 1..Len(data_chan) :
                          data_chan' = SubSeq(data_chan, 1, i) \o <<data_chan[i]>> \o SubSeq(data_chan, i + 1, Len(data_chan))
                  /\ UNCHANGED <<base, expected, ack_chan, output>>
 
 DuplicateAck == /\ 0 < Len(ack_chan)
+                /\ Len(ack_chan) < CHAN_CAPACITY
                 /\ \E i \in 1..Len(ack_chan) :
                         ack_chan' = SubSeq(ack_chan, 1, i) \o <<ack_chan[i]>> \o SubSeq(ack_chan, i + 1, Len(ack_chan))
                 /\ UNCHANGED <<base, expected, data_chan, output>>
