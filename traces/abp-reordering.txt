@@ -1,0 +1,66 @@
+Error: Invariant Safety is violated.
+Error: The behavior up to this point is:
+State 1: <Initial predicate>
+/\ idx = 0
+/\ data_chan = <<>>
+/\ ack_chan = <<>>
+/\ sbit = 0
+/\ rbit = 0
+/\ output = <<>>
+
+State 2: <SendData line 40, col 13 to line 43, col 62 of module ABP_Reorder>
+/\ idx = 0
+/\ data_chan = <<[data |-> 0, mbit |-> 0]>>
+/\ ack_chan = <<>>
+/\ sbit = 0
+/\ rbit = 0
+/\ output = <<>>
+
+State 3: <SendData line 40, col 13 to line 43, col 62 of module ABP_Reorder>
+/\ idx = 0
+/\ data_chan = <<[data |-> 0, mbit |-> 0], [data |-> 0, mbit |-> 0]>>
+/\ ack_chan = <<>>
+/\ sbit = 0
+/\ rbit = 0
+/\ output = <<>>
+
+State 4: <ReceiveData line 54, col 16 to line 65, col 41 of module ABP_Reorder>
+/\ idx = 0
+/\ data_chan = <<[data |-> 0, mbit |-> 0]>>
+/\ ack_chan = <<[data |-> 0, abit |-> 0]>>
+/\ sbit = 0
+/\ rbit = 1
+/\ output = <<0>>
+
+State 5: <ReceiveAck line 45, col 15 to line 52, col 54 of module ABP_Reorder>
+/\ idx = 1
+/\ data_chan = <<[data |-> 0, mbit |-> 0]>>
+/\ ack_chan = <<>>
+/\ sbit = 1
+/\ rbit = 1
+/\ output = <<0>>
+
+State 6: <SendData line 40, col 13 to line 43, col 62 of module ABP_Reorder>
+/\ idx = 1
+/\ data_chan = <<[data |-> 0, mbit |-> 0], [data |-> 1, mbit |-> 1]>>
+/\ ack_chan = <<>>
+/\ sbit = 1
+/\ rbit = 1
+/\ output = <<0>>
+
+State 7: <ReceiveData line 54, col 16 to line 65, col 41 of module ABP_Reorder>
+/\ idx = 1
+/\ data_chan = <<[data |-> 0, mbit |-> 0]>>
+/\ ack_chan = <<[data |-> 1, abit |-> 1]>>
+/\ sbit = 1
+/\ rbit = 0
+/\ output = <<0, 1>>
+
+State 8: <ReceiveData line 54, col 16 to line 65, col 41 of module ABP_Reorder>
+/\ idx = 1
+/\ data_chan = <<>>
+/\ ack_chan = <<[data |-> 1, abit |-> 1], [data |-> 0, abit |-> 0]>>
+/\ sbit = 1
+/\ rbit = 1
+/\ output = <<0, 1, 0>>
+

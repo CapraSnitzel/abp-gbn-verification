@@ -12,6 +12,7 @@ From anywhere in the repository:
 ./tla/run_tlc.sh -config bounds/ABP_N3_C4.cfg ABP.tla
 ./tla/run_tlc.sh -config bounds/ABP_N4_C3.cfg ABP.tla
 ./tla/run_tlc.sh -config bounds/ABP_N10_C6.cfg ABP.tla
+./tla/run_tlc.sh -config bounds/ABP_Inductive_N4_C2.cfg ABP_Inductive.tla   # about 20 seconds
 ./tla/run_tlc.sh -config bounds/ABP_Inductive_N4_C3.cfg ABP_Inductive.tla   # about 25 minutes
 ```
 
@@ -37,4 +38,4 @@ Times are on an 8-core laptop.
 
 - **Checking reachable states stays fast.** The state space grows linearly with N and polynomially with the channel capacity, because every channel holds only copies of two consecutive messages, sorted by index.
 - **The inductiveness check is the bottleneck.** `IndInit` first enumerates every bounded state (about 2.3 billion for N = 4, capacity 3) and then keeps those that satisfy `Inv`. Its cost grows roughly like (2N)^(2 × capacity), since both channels range over all bounded sequences.
-- **`Inv` matches the reachable states exactly.** For N = 3, capacity 2 (93 states) and N = 4, capacity 3 (276 states), the states satisfying `Inv` are exactly the reachable ones.
+- **`Inv` matches the reachable states exactly.** For N = 3, capacity 2 (93 states), N = 4, capacity 2 (129 states) and N = 4, capacity 3 (276 states), the states satisfying `Inv` are exactly the reachable ones.

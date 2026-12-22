@@ -31,21 +31,33 @@ inductive Step (n: Nat) : State → State → Prop where
   | sendData (s: State) (h : s.idx < n):
       Step n s { s with dataChan := s.dataChan ++ [{ data := s.idx, mbit := s.sbit }] }
   | receiveAckOld (s: State) (a: AckMsg) (rest: List AckMsg) (h : s.ackChan = a :: rest ∧ a.abit ≠ s.sbit) :
-      Step n s {s with ackChan := rest}
+      Step n s { s with ackChan := rest }
   | receiveAckNew (s: State) (a: AckMsg) (rest: List AckMsg) (h : s.ackChan = a :: rest ∧ a.abit = s.sbit) :
-      Step n s {s with sbit := (s.sbit + 1) % 2, idx := s.idx + 1, ackChan := rest}
+      Step n s { s with
+        sbit := (s.sbit + 1) % 2,
+        idx := s.idx + 1,
+        ackChan := rest
+      }
   | receiveDataOld (s: State) (a: DataMsg) (rest: List DataMsg) (h : s.dataChan = a :: rest ∧ a.mbit ≠ s.rbit) :
-      Step n s {s with dataChan := rest, ackChan := s.ackChan ++ [{ data := a.data, abit := a.mbit }]}
+      Step n s { s with
+        dataChan := rest,
+        ackChan := s.ackChan ++ [{ data := a.data, abit := a.mbit }]
+      }
   | receiveDataNew (s: State) (a: DataMsg) (rest: List DataMsg) (h : s.dataChan = a :: rest ∧ a.mbit = s.rbit) :
-      Step n s {s with output := s.output ++ [a.data], rbit := (s.rbit + 1) % 2, dataChan := rest, ackChan := s.ackChan ++ [{ data := a.data, abit := a.mbit }]}
+      Step n s { s with
+        output := s.output ++ [a.data],
+        rbit := (s.rbit + 1) % 2,
+        dataChan := rest,
+        ackChan := s.ackChan ++ [{ data := a.data, abit := a.mbit }]
+      }
   | loseData (s: State) (i: Nat) (hi : i < s.dataChan.length) :
-      Step n s {s with dataChan := s.dataChan.take i ++ s.dataChan.drop (i + 1)}
+      Step n s { s with dataChan := s.dataChan.take i ++ s.dataChan.drop (i + 1) }
   | loseAck (s: State) (i: Nat) (hi : i < s.ackChan.length) :
-      Step n s {s with ackChan := s.ackChan.take i ++ s.ackChan.drop (i + 1)}
+      Step n s { s with ackChan := s.ackChan.take i ++ s.ackChan.drop (i + 1) }
   | duplicateData (s: State) (i: Nat) (hi: i < s.dataChan.length) :
-      Step n s {s with dataChan := s.dataChan.take i ++ [s.dataChan[i]] ++ s.dataChan.drop i}
+      Step n s { s with dataChan := s.dataChan.take i ++ [s.dataChan[i]] ++ s.dataChan.drop i }
   | duplicateAck (s: State) (i: Nat) (hi: i < s.ackChan.length) :
-      Step n s {s with ackChan := s.ackChan.take i ++ [s.ackChan[i]] ++ s.ackChan.drop i}
+      Step n s { s with ackChan := s.ackChan.take i ++ [s.ackChan[i]] ++ s.ackChan.drop i }
 
 inductive Reachable (n: Nat) : State → Prop where
   | init : Reachable n init
