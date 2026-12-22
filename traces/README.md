@@ -15,7 +15,7 @@ The VS Code extension cannot run every variant: `ABP_NoFairness.cfg` and `GBN_WM
 bash traces/regenerate.sh
 ```
 
-The script runs TLC with a single worker, so every run produces the same trace. With several workers, TLC may report a different trace of the same length. `abp-reordering` must stay exactly as it is, because `lean/AbpGbn/ABPReorder.lean` replays it step by step.
+The script runs TLC with a single worker, so the safety traces are the same on every run. The liveness traces (`abp-no-fairness`, `abp-unlimited-duplication`) can still differ between runs: TLC may report a different behaviour that violates the same property, so check their descriptions below after regenerating them. `abp-reordering` must stay exactly as it is, because `lean/AbpGbn/ABPReorder.lean` replays it step by step.
 
 ## Safety
 
@@ -48,7 +48,7 @@ The script runs TLC with a single worker, so every run produces the same trace. 
 
 | | |
 | --- | --- |
-| **Files** | `tla/GBN.tla` (unchanged), `tla/variants/GBN_WM.cfg` |
+| **Files** | `tla/GBN.tla` , `tla/variants/GBN_WM.cfg` |
 | **Change** | None in the spec: only the constants set W = M |
 | **Constants** | `N = 3`, `M = 2`, `W = 2`, `CHAN_CAPACITY = 2` |
 | **Violated** | `Safety` |
@@ -57,8 +57,6 @@ The script runs TLC with a single worker, so every run produces the same trace. 
 **What it shows:** the sender sends messages 0 and 1, then resends message 0 before any ack arrives. The receiver accepts 0 and 1 and now expects message 2, whose sequence number is 2 mod 2 = 0. The stale copy of message 0 also has sequence number 0, so the receiver accepts it as message 2: `output = <<0, 1, 0>>`. With a window of M messages, two messages in flight can share a sequence number, so the receiver cannot tell an old message from a new one. GBN therefore needs W ≤ M − 1. No loss or duplication action is involved: retransmission alone is enough.
 
 ### `gbn-reordering`
-
-**Status:** the current `GBN_Reorder.tla` fails with a TLC error before reaching a violation; this entry describes the trace from an earlier version.
 
 | | |
 | --- | --- |
@@ -76,13 +74,13 @@ The script runs TLC with a single worker, so every run produces the same trace. 
 
 | | |
 | --- | --- |
-| **Files** | `tla/ABP.tla` (unchanged), `tla/variants/ABP_NoFairness.cfg` |
+| **Files** | `tla/ABP.tla` , `tla/variants/ABP_NoFairness.cfg` |
 | **Change** | The configuration uses `INIT Init` and `NEXT Next` instead of `SPECIFICATION Spec`, so there are no fairness conditions |
 | **Constants** | `N = 3`, `CHAN_CAPACITY = 2` |
 | **Violated** | `Liveness` |
-| **Length** | 8 states, then stuttering forever |
+| **Length** | 7 states, then stuttering forever |
 
-**What it shows:** messages 0 and 1 are sent, delivered and acknowledged, and message 2 is sent. Then nothing happens: the behaviour stutters forever, even though `ReceiveData` is enabled for message 2. Without fairness, the specification allows the system to stop, so liveness requires a fairness assumption. The premise of `Liveness` (duplication eventually stops) holds trivially here, since nothing happens at all.
+**What it shows:** messages 0 and 1 are sent, delivered and acknowledged. Then nothing happens: the behaviour stutters forever, even though `SendData` is enabled for message 2. Without fairness, the specification allows the system to stop, so liveness requires a fairness assumption. The premise of `Liveness` (duplication eventually stops) holds trivially here, since nothing happens at all.
 
 ### `abp-unlimited-duplication`
 
@@ -94,7 +92,7 @@ The script runs TLC with a single worker, so every run produces the same trace. 
 | **Violated** | `NaiveLiveness` |
 | **Length** | 13 states, then a loop back to state 9 |
 
-**What it shows:** after messages 0 and 1 are delivered, a stale copy of message 1 stays in the data channel. In every round of the loop, the receiver takes the stale copy, discards it and acks it; the sender ignores the stale ack, sends message 2, and the network loses it; then the network duplicates the stale copy of message 1. All three protocol actions fire infinitely often, so the fairness conditions hold, yet message 2 is never delivered. Fairness on actions is not fairness on messages: with unlimited loss and duplication, the network can keep the channel full of stale copies forever. The `Liveness` property in `ABP.tla` therefore assumes that duplication happens only finitely often.
+**What it shows:** after messages 0 and 1 are delivered, stale copies of message 1 stay in the data channel. In every round of the loop, the receiver takes a stale copy, discards it and acks it; the sender sends message 2 and ignores the stale ack; the network loses message 2 and duplicates the remaining stale copy of message 1. All three protocol actions fire infinitely often, so the fairness conditions hold, yet message 2 is never delivered. Fairness on actions is not fairness on messages: with unlimited loss and duplication, the network can keep the channel full of stale copies forever. The `Liveness` property in `ABP.tla` therefore assumes that duplication happens only finitely often.
 
 ## Removed trace
 

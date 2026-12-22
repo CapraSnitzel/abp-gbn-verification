@@ -138,10 +138,10 @@ Every result in this repository holds under the following assumptions. They are 
 | GBN liveness | TLC | ☑ | N = 3, M = 3, W = 2, capacity 2; strong fairness on `Send(base)`, `ReceiveData` and `ReceiveAck`; assumes finitely many duplications and that the expected message is eventually not lost |
 | GBN inductive invariant `Inv` | TLC | ☑ | Checked from every state satisfying `Inv`. N = 3, M = 3, W = 2, capacity 2: 410 states satisfy `Inv` (408 are reachable). Also passes with N = 4, M = 4, W = 3, capacity 3 (9,368 states). Fails with W = M, as expected |
 | Counterexample: ABP with reordering | TLC | ☑ | N = 3, capacity 2: `Safety` violated after 8 states |
-| Counterexample: ABP without fairness | TLC | ☑ | `variants/ABP_NoFairness.cfg`, N = 3, capacity 2: `Liveness` violated; after delivering messages 0 and 1 and sending message 2, the system stops |
+| Counterexample: ABP without fairness | TLC | ☑ | `variants/ABP_NoFairness.cfg`, N = 3, capacity 2: `Liveness` violated; after delivering messages 0 and 1, the system stops |
 | Counterexample: ABP with unlimited duplication | TLC | ☑ | `variants/ABP_UnlimitedDup.tla`, N = 3, capacity 2: liveness without the finite-duplication premise is violated despite fairness; stale copies starve the receiver |
 | Counterexample: GBN with W = M | TLC | ☑ | N = 3, M = 2, W = 2, capacity 2: `Safety` violated after 7 states; a stale message 0 is accepted as message 2 |
-| Counterexample: GBN with reordering | TLC | ☐ | `variants/GBN_Reorder.tla` currently fails with a TLC error; to be fixed |
+| Counterexample: GBN with reordering | TLC | ☑ | N = 4, M = 3, W = 2, capacity 2: `Safety` violated after 10 states; a stale message 0 is accepted as message 3 |
 | ABP safety, unbounded | Lean | ☑ | `ABP.safety` in `lean/AbpGbn/ABP.lean`: every reachable state is safe, for every N, with unbounded channels. Proved through the inductive invariant `Inv` (13 fields) |
 | GBN safety, all M and W with W ≤ M − 1 | Lean | ☐ | |
 | Counterexample replayed: ABP with reordering | Lean | ☑ | `ABPReorder.reorder_unsafe` in `lean/AbpGbn/ABPReorder.lean`: with reordering, an unsafe state is reachable for every N ≥ 2. Replays `traces/abp-reordering.txt` step by step |

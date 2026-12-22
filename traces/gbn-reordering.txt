@@ -1,0 +1,72 @@
+Error: Invariant Safety is violated.
+Error: The behavior up to this point is:
+State 1: <Initial predicate>
+/\ data_chan = <<>>
+/\ ack_chan = <<>>
+/\ base = 0
+/\ output = <<>>
+/\ expected = 0
+
+State 2: <Send(0) line 82, col 12 to line 87, col 60 of module GBN_Reorder>
+/\ data_chan = <<[data |-> 0, seq |-> 0]>>
+/\ ack_chan = <<>>
+/\ base = 0
+/\ output = <<>>
+/\ expected = 0
+
+State 3: <Send(0) line 82, col 12 to line 87, col 60 of module GBN_Reorder>
+/\ data_chan = <<[data |-> 0, seq |-> 0], [data |-> 0, seq |-> 0]>>
+/\ ack_chan = <<>>
+/\ base = 0
+/\ output = <<>>
+/\ expected = 0
+
+State 4: <ReceiveData line 112, col 16 to line 123, col 32 of module GBN_Reorder>
+/\ data_chan = <<[data |-> 0, seq |-> 0]>>
+/\ ack_chan = <<1>>
+/\ base = 0
+/\ output = <<0>>
+/\ expected = 1
+
+State 5: <Send(1) line 82, col 12 to line 87, col 60 of module GBN_Reorder>
+/\ data_chan = <<[data |-> 0, seq |-> 0], [data |-> 1, seq |-> 1]>>
+/\ ack_chan = <<1>>
+/\ base = 0
+/\ output = <<0>>
+/\ expected = 1
+
+State 6: <ReceiveData line 112, col 16 to line 123, col 32 of module GBN_Reorder>
+/\ data_chan = <<[data |-> 0, seq |-> 0]>>
+/\ ack_chan = <<1, 2>>
+/\ base = 0
+/\ output = <<0, 1>>
+/\ expected = 2
+
+State 7: <ReceiveAck line 95, col 15 to line 99, col 58 of module GBN_Reorder>
+/\ data_chan = <<[data |-> 0, seq |-> 0]>>
+/\ ack_chan = <<2>>
+/\ base = 1
+/\ output = <<0, 1>>
+/\ expected = 2
+
+State 8: <Send(2) line 82, col 12 to line 87, col 60 of module GBN_Reorder>
+/\ data_chan = <<[data |-> 0, seq |-> 0], [data |-> 2, seq |-> 2]>>
+/\ ack_chan = <<2>>
+/\ base = 1
+/\ output = <<0, 1>>
+/\ expected = 2
+
+State 9: <ReceiveData line 112, col 16 to line 123, col 32 of module GBN_Reorder>
+/\ data_chan = <<[data |-> 0, seq |-> 0]>>
+/\ ack_chan = <<2, 0>>
+/\ base = 1
+/\ output = <<0, 1, 2>>
+/\ expected = 3
+
+State 10: <ReceiveData line 112, col 16 to line 123, col 32 of module GBN_Reorder>
+/\ data_chan = <<>>
+/\ ack_chan = <<2, 0>>
+/\ base = 1
+/\ output = <<0, 1, 2, 0>>
+/\ expected = 4
+
