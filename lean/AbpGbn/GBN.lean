@@ -294,14 +294,27 @@ theorem inv_receiveDataOld (n M W : Nat) (s : State) (d : DataMsg)
 /-- Losing a data message preserves `Inv`. -/
 theorem inv_loseData (n M W : Nat) (s : State) (i : Nat) (h : Inv n M W s) :
     Inv n M W { s with dataChan := s.dataChan.take i ++ s.dataChan.drop (i + 1) } := by
-  sorry
+  exact { h with
+    data_lt := fun m hm => h.data_lt m (mem_of_lose hm)
+    data_seq := fun m hm => h.data_seq m (mem_of_lose hm)
+    data_hi := fun m hm => h.data_hi m (mem_of_lose hm)
+    data_lo := fun m hm => h.data_lo m (mem_of_lose hm)
+    data_order := sorted_of_lose i h.data_order
+  }
 
 /-- Duplicating a data message preserves `Inv`. It needs `0 < W`, because the copy
 next to its original must satisfy `x < x + W`. -/
 theorem inv_duplicateData (n M W : Nat) (hW : 0 < W) (s : State) (i : Nat)
     (hi : i < s.dataChan.length) (h : Inv n M W s) :
     Inv n M W { s with dataChan := s.dataChan.take i ++ [s.dataChan[i]] ++ s.dataChan.drop i } := by
-  sorry
+  exact { h with
+    data_lt := fun m hm => h.data_lt m (mem_of_duplicate hi hm)
+    data_seq := fun m hm => h.data_seq m (mem_of_duplicate hi hm)
+    data_hi := fun m hm => h.data_hi m (mem_of_duplicate hi hm)
+    data_lo := fun m hm => h.data_lo m (mem_of_duplicate hi hm)
+    -- A copy next to its original needs x < x + W, so W > 0.
+    data_order := sorted_of_duplicate i h.data_order hi (fun x => by omega)
+  }
 
 /-! ## Sender steps (task 10) -/
 
