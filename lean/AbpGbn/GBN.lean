@@ -291,17 +291,51 @@ theorem inv_receiveDataOld (n M W : Nat) (s : State) (d : DataMsg)
       exact (h.ack_range a ha).2
   }
 
+/-- Removing the element at position `i` gives a sublist. -/
+theorem sublist_lose {α : Type} (l : List α) (i : Nat) :
+    (l.take i ++ l.drop (i + 1)).Sublist l := by
+  rw [← List.eraseIdx_eq_take_drop_succ]
+  exact List.eraseIdx_sublist ..
+
+/-- Duplicating the element at position `i` adds no new members. -/
+theorem mem_dup {α : Type} (l : List α) (i : Nat) (hi : i < l.length) (m : α)
+    (hm : m ∈ l.take i ++ [l[i]] ++ l.drop i) : m ∈ l := by
+  grind [List.mem_of_mem_take, List.mem_of_mem_drop, List.getElem_mem]
+
+/-- Duplicating the element at position `i`, right next to the original, preserves
+`Pairwise R`. -/
+theorem pairwise_dup {α : Type} {R : α → α → Prop} (l : List α) (i : Nat)
+    (hi : i < l.length) (hr : R l[i] l[i]) (h : l.Pairwise R) :
+    (l.take i ++ [l[i]] ++ l.drop i).Pairwise R := by
+  have hd : l.drop i = l[i] :: l.drop (i + 1) := List.drop_eq_getElem_cons hi
+  have hl : l = l.take i ++ l[i] :: l.drop (i + 1) := by
+    rw [← hd, List.take_append_drop]
+  rw [hl] at h
+  rw [hd]
+  grind [List.pairwise_cons]
+
 /-- Losing a data message preserves `Inv`. -/
 theorem inv_loseData (n M W : Nat) (s : State) (i : Nat) (h : Inv n M W s) :
     Inv n M W { s with dataChan := s.dataChan.take i ++ s.dataChan.drop (i + 1) } := by
-  sorry
+  have hsub := sublist_lose s.dataChan i
+  exact { h with
+    data_lt := fun m hm => h.data_lt m (hsub.subset hm)
+    data_seq := fun m hm => h.data_seq m (hsub.subset hm)
+    data_hi := fun m hm => h.data_hi m (hsub.subset hm)
+    data_lo := fun m hm => h.data_lo m (hsub.subset hm)
+    data_order := h.data_order.sublist hsub }
 
 /-- Duplicating a data message preserves `Inv`. It needs `0 < W`, because the copy
 next to its original must satisfy `x < x + W`. -/
 theorem inv_duplicateData (n M W : Nat) (hW : 0 < W) (s : State) (i : Nat)
     (hi : i < s.dataChan.length) (h : Inv n M W s) :
     Inv n M W { s with dataChan := s.dataChan.take i ++ [s.dataChan[i]] ++ s.dataChan.drop i } := by
-  sorry
+  exact { h with
+    data_lt := fun d hd => h.data_lt d (mem_dup _ i hi d hd)
+    data_seq := fun d hd => h.data_seq d (mem_dup _ i hi d hd)
+    data_hi := fun d hd => h.data_hi d (mem_dup _ i hi d hd)
+    data_lo := fun d hd => h.data_lo d (mem_dup _ i hi d hd)
+    data_order := pairwise_dup _ i hi (Nat.lt_add_of_pos_right hW) h.data_order }
 
 /-! ## Sender steps (task 10) -/
 
@@ -309,7 +343,31 @@ theorem inv_duplicateData (n M W : Nat) (hW : 0 < W) (s : State) (i : Nat)
 theorem inv_send (n M W : Nat) (s : State) (k : Nat)
     (h1 : s.base ≤ k) (h2 : k < s.base + W) (h3 : k < n) (h : Inv n M W s) :
     Inv n M W { s with dataChan := s.dataChan ++ [{ data := k, seq := k % M }] } := by
-  sorry
+  cases h
+  constructor <;> grind [Safe]
+
+/-- The sender decodes an ack correctly. This is where `W < M` is used. -/
+theorem ackDist_eq (n M W : Nat) (hWM : W < M) (s : State) (a : AckMsg)
+    (ha : a ∈ s.ackChan) (h : Inv n M W s) : ackDist M s a = a.idx - s.base := by
+  have := h.ack_range a ha
+  have := h.exp_le
+  have : s.base % M < M := Nat.mod_lt _ (by omega)
+  have hseq : a.seq = (s.base % M + (a.idx - s.base)) % M := by
+    rw [h.ack_seq a ha, Nat.mod_add_mod]
+    congr 1
+    omega
+  unfold ackDist
+  rw [hseq]
+  by_cases hlt : s.base % M + (a.idx - s.base) < M
+  · rw [Nat.mod_eq_of_lt hlt]
+    have e : s.base % M + (a.idx - s.base) + M - s.base % M = (a.idx - s.base) + M := by
+      omega
+    rw [e, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
+  · rw [Nat.mod_eq_sub_mod (Nat.le_of_not_lt hlt),
+      Nat.mod_eq_of_lt (show s.base % M + (a.idx - s.base) - M < M by omega)]
+    have e : s.base % M + (a.idx - s.base) - M + M - s.base % M = a.idx - s.base := by
+      omega
+    rw [e, Nat.mod_eq_of_lt (by omega)]
 
 /-- Receiving an ack preserves `Inv`. Uses `W < M`: the sender's distance
 `ackDist M s a` equals `a.idx - s.base`, so the window slides to `a.idx`. -/
@@ -318,35 +376,58 @@ theorem inv_receiveAck (n M W : Nat) (hWM : W < M) (s : State) (a : AckMsg)
     Inv n M W { s with
       ackChan := rest,
       base := if ackDist M s a ≤ W then s.base + ackDist M s a else s.base } := by
-  sorry
+  have ha : a ∈ s.ackChan := by grind
+  have := ackDist_eq n M W hWM s a ha h
+  have := h.ack_range a ha
+  have := h.exp_le
+  have hbase : (if ackDist M s a ≤ W then s.base + ackDist M s a else s.base) = a.idx := by
+    grind
+  rw [hbase]
+  cases h
+  constructor <;> grind [Safe, List.pairwise_cons]
 
 /-- Losing an ack preserves `Inv`. -/
 theorem inv_loseAck (n M W : Nat) (s : State) (i : Nat) (h : Inv n M W s) :
     Inv n M W { s with ackChan := s.ackChan.take i ++ s.ackChan.drop (i + 1) } := by
-  sorry
+  exact { h with
+    ack_seq := fun a ha => h.ack_seq a ((sublist_lose _ _).subset ha)
+    ack_range := fun a ha => h.ack_range a ((sublist_lose _ _).subset ha)
+    ack_sorted := h.ack_sorted.sublist (sublist_lose _ _) }
 
 /-- Duplicating an ack preserves `Inv`. -/
 theorem inv_duplicateAck (n M W : Nat) (s : State) (i : Nat)
     (hi : i < s.ackChan.length) (h : Inv n M W s) :
     Inv n M W { s with ackChan := s.ackChan.take i ++ [s.ackChan[i]] ++ s.ackChan.drop i } := by
-  sorry
+  exact { h with
+    ack_seq := fun a ha => h.ack_seq a (mem_dup _ i hi a ha)
+    ack_range := fun a ha => h.ack_range a (mem_dup _ i hi a ha)
+    ack_sorted := pairwise_dup _ i hi (Nat.le_refl _) h.ack_sorted }
 
 /-! ## Safety (task 11) -/
 
 /-- Every step preserves `Inv`, when `0 < W < M`. -/
 theorem inv_step (n M W : Nat) (hW : 0 < W) (hWM : W < M) (s s' : State)
     (hs : Step n M W s s') (h : Inv n M W s) : Inv n M W s' := by
-  sorry
+  cases hs with
+  | send k h1 h2 h3 => exact inv_send n M W s k h1 h2 h3 h
+  | receiveAck a rest hc => exact inv_receiveAck n M W hWM s a rest hc h
+  | receiveDataNew d rest hc hseq => exact inv_receiveDataNew n M W hWM s d rest hc hseq h
+  | receiveDataOld d rest hc hseq => exact inv_receiveDataOld n M W s d rest hc hseq h
+  | loseData i hi => exact inv_loseData n M W s i h
+  | loseAck i hi => exact inv_loseAck n M W s i h
+  | duplicateData i hi => exact inv_duplicateData n M W hW s i hi h
+  | duplicateAck i hi => exact inv_duplicateAck n M W s i hi h
 
 /-- `Inv` holds in every reachable state, when `0 < W < M`. -/
 theorem reachable_inv (n M W : Nat) (hW : 0 < W) (hWM : W < M) (s : State)
     (hr : Reachable n M W s) : Inv n M W s := by
-  sorry
+  induction hr with
+  | init => exact inv_init n M W
+  | step s s' _ hstep ih => exact inv_step n M W hW hWM s s' hstep ih
 
 /-- **GBN safety:** for every number of messages `n`, every `M` and every `W` with
 `1 ≤ W ≤ M - 1`, every reachable state is safe, with unbounded channels. -/
 theorem safety (n M W : Nat) (hW : 0 < W) (hWM : W < M) (s : State)
-    (h : Reachable n M W s) : Safe n s :=
-  sorry
+    (h : Reachable n M W s) : Safe n s := (reachable_inv n M W hW hWM s h).out_prefix
 
 end GBN
