@@ -36,6 +36,7 @@ run abp-receiver-without-bit-check variants/ABP_NoBitCheck.cfg   variants/ABP_No
 # GBN
 run gbn-window-equals-modulus      variants/GBN_WM.cfg           GBN.tla
 run gbn-reordering                 variants/GBN_Reorder.cfg      variants/GBN_Reorder.tla
+run gbn-lose-expected              variants/GBN_LoseExpected.cfg variants/GBN_LoseExpected.tla
 
 echo "Done. First lines of each trace:"
 head -n 1 traces/*.txt
