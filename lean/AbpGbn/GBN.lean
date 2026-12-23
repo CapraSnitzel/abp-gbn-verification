@@ -331,11 +331,13 @@ theorem inv_duplicateData (n M W : Nat) (hW : 0 < W) (s : State) (i : Nat)
     (hi : i < s.dataChan.length) (h : Inv n M W s) :
     Inv n M W { s with dataChan := s.dataChan.take i ++ [s.dataChan[i]] ++ s.dataChan.drop i } := by
   exact { h with
-    data_lt := fun d hd => h.data_lt d (mem_dup _ i hi d hd)
-    data_seq := fun d hd => h.data_seq d (mem_dup _ i hi d hd)
-    data_hi := fun d hd => h.data_hi d (mem_dup _ i hi d hd)
-    data_lo := fun d hd => h.data_lo d (mem_dup _ i hi d hd)
-    data_order := pairwise_dup _ i hi (Nat.lt_add_of_pos_right hW) h.data_order }
+    data_lt := fun m hm => h.data_lt m (mem_of_duplicate hi hm)
+    data_seq := fun m hm => h.data_seq m (mem_of_duplicate hi hm)
+    data_hi := fun m hm => h.data_hi m (mem_of_duplicate hi hm)
+    data_lo := fun m hm => h.data_lo m (mem_of_duplicate hi hm)
+    -- A copy next to its original needs x < x + W, so W > 0.
+    data_order := sorted_of_duplicate i h.data_order hi (fun x => by omega)
+  }
 
 /-! ## Sender steps (task 10) -/
 
