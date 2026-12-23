@@ -61,4 +61,4 @@ State 7: <ReceiveAck line 45, col 15 to line 52, col 54 of module ABP>
 State 8: Stuttering
 Warning: The stuttering counterexample above may be caused by the absence of a behavior specification (SPECIFICATION). Only INIT and NEXT have been provided, so TLC permits infinite stuttering. To rule out such counterexamples, use SPECIFICATION Spec, with Spec asserting a suitable fairness constraint (compare Chapter 8, page 87ff of Specifying Systems at https://lamport.azurewebsites.net/tla/book.html).
 (Use the -nowarning option to disable this warning.)
-Finished checking temporal properties in 00s at 2026-12-22 10:48:50
+Finished checking temporal properties in 00s at 2026-12-23 14:13:04
