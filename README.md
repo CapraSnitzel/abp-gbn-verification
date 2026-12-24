@@ -143,7 +143,7 @@ Every result in this repository holds under the following assumptions. They are 
 | Counterexample: GBN with W = M | TLC | ☑ | N = 3, M = 2, W = 2, capacity 2: `Safety` violated after 7 states; a stale message 0 is accepted as message 2 |
 | Counterexample: GBN with reordering | TLC | ☑ | N = 4, M = 3, W = 2, capacity 2: `Safety` violated after 10 states; a stale message 0 is accepted as message 3 |
 | ABP safety, unbounded | Lean | ☑ | `ABP.safety` in `lean/AbpGbn/ABP.lean`: every reachable state is safe, for every N, with unbounded channels. Proved through the inductive invariant `Inv` (13 fields) |
-| GBN safety, all M and W with W ≤ M − 1 | Lean | ☐ | |
+| GBN safety, all M and W with W ≤ M − 1 | Lean | ☑ | |
 | Counterexample replayed: ABP with reordering | Lean | ☑ | `ABPReorder.reorder_unsafe` in `lean/AbpGbn/ABPReorder.lean`: with reordering, an unsafe state is reachable for every N ≥ 2. Replays `traces/abp-reordering.txt` step by step |
  
 Sanity check: removing the receiver's bit check (`tla/variants/ABP_NoBitCheck.tla`) violates `Safety`, even without network duplication, because retransmission alone creates duplicates. All counterexample traces are documented in [`traces/README.md`](traces/README.md).
