@@ -145,15 +145,16 @@ structure Inv (n M W : Nat) (s : State) : Prop where
   /-- Acks in transit are in non-decreasing order of index. -/
   ack_sorted : s.ackChan.Pairwise (fun a b => a.idx ≤ b.idx)
 
-/-! ## The mod lemma: the only use of `W < M` -/
+/-! ## The mod lemma -/
 
 /-- Two numbers closer than `M` that are equal modulo `M` are equal. This is how
-`W < M` enters the proof: the receiver can identify a message, and the sender
-can decode an ack, from a sequence number alone. -/
+`W < M` enters the receiver's side of the proof: the receiver can identify a
+message from its sequence number alone (`inv_receiveDataNew`). The sender's side,
+decoding an ack, uses `W < M` in `ackDist_eq`. -/
 theorem mod_window {a b M : Nat} (h : a % M = b % M)
     (h₁ : a < b + M) (h₂ : b < a + M) : a = b := by
-  let ha := Nat.div_add_mod a M
-  let hb := Nat.div_add_mod b M
+  have ha := Nat.div_add_mod a M
+  have hb := Nat.div_add_mod b M
   rcases Nat.lt_trichotomy (a / M) (b / M) with hlt | heq | hgt
   · have := Nat.mul_le_mul_left M hlt
     rw [Nat.mul_succ] at this; omega
@@ -180,19 +181,19 @@ theorem inv_receiveDataNew (n M W : Nat) (hWM : W < M) (s : State) (d : DataMsg)
       expected := s.expected + 1,
       dataChan := rest,
       ackChan := s.ackChan ++ [{ seq := (s.expected + 1) % M, idx := s.expected + 1}] } := by
-  let hd_mem : d ∈ s.dataChan := by grind
+  have hd_mem : d ∈ s.dataChan := by grind
   -- The receiver identifies the right message: this is where W < M is used.
-  let h_data : d.data = s.expected := by
-    let h1 := h.data_seq d hd_mem
-    let h2 := h.data_hi d hd_mem
-    let h3 := h.data_lo d hd_mem
-    let h4 := h.base_le
+  have h_data : d.data = s.expected := by
+    have h1 := h.data_seq d hd_mem
+    have h2 := h.data_hi d hd_mem
+    have h3 := h.data_lo d hd_mem
+    have h4 := h.base_le
     exact mod_window (M := M) (by omega) (by omega) (by omega)
-  let h_lt : s.expected < n := by
-    let h1 := h.data_lt d hd_mem
+  have h_lt : s.expected < n := by
+    have h1 := h.data_lt d hd_mem
     omega
-  let h_out : s.output = List.range s.expected := by
-    let hp := h.out_prefix
+  have h_out : s.output = List.range s.expected := by
+    have hp := h.out_prefix
     unfold Safe input at hp
     rw [List.prefix_iff_eq_take] at hp
     rw [hp, h.out_len]
@@ -208,11 +209,11 @@ theorem inv_receiveDataNew (n M W : Nat) (hWM : W < M) (s : State) (d : DataMsg)
       simp
       exact h.out_len
     base_le := by
-      let := h.base_le
+      have := h.base_le
       simp
       omega
     exp_le := by
-      let := h.data_hi d hd_mem
+      have := h.data_hi d hd_mem
       simp
       omega
     data_lt := fun m hm => h.data_lt m (mem_of_tail hc hm)
@@ -220,9 +221,9 @@ theorem inv_receiveDataNew (n M W : Nat) (hWM : W < M) (s : State) (d : DataMsg)
     data_hi := fun m hm => h.data_hi m (mem_of_tail hc hm)
     data_lo := by
       intro m hm
-      let h1 := h.data_order
+      have h1 := h.data_order
       rw [hc] at h1
-      let h2 := (List.pairwise_cons.mp h1).1 m hm
+      have h2 := (List.pairwise_cons.mp h1).1 m hm
       simp
       omega
     data_order := sorted_of_tail hc h.data_order
@@ -237,11 +238,11 @@ theorem inv_receiveDataNew (n M W : Nat) (hWM : W < M) (s : State) (d : DataMsg)
       intro a ha
       simp only [List.mem_append, List.mem_singleton] at ha
       rcases ha with ha | ha
-      · let := h.ack_range a ha
+      · have := h.ack_range a ha
         simp
         omega
       · subst ha
-        let := h.base_le
+        have := h.base_le
         simp
         omega
     ack_sorted := by
@@ -250,7 +251,7 @@ theorem inv_receiveDataNew (n M W : Nat) (hWM : W < M) (s : State) (d : DataMsg)
       intro a ha b hb
       simp at hb
       subst hb
-      let := h.ack_range a ha
+      have := h.ack_range a ha
       simp
       omega
   }
@@ -291,39 +292,17 @@ theorem inv_receiveDataOld (n M W : Nat) (s : State) (d : DataMsg)
       exact (h.ack_range a ha).2
   }
 
-/-- Removing the element at position `i` gives a sublist. -/
-theorem sublist_lose {α : Type} (l : List α) (i : Nat) :
-    (l.take i ++ l.drop (i + 1)).Sublist l := by
-  rw [← List.eraseIdx_eq_take_drop_succ]
-  exact List.eraseIdx_sublist ..
-
-/-- Duplicating the element at position `i` adds no new members. -/
-theorem mem_dup {α : Type} (l : List α) (i : Nat) (hi : i < l.length) (m : α)
-    (hm : m ∈ l.take i ++ [l[i]] ++ l.drop i) : m ∈ l := by
-  grind [List.mem_of_mem_take, List.mem_of_mem_drop, List.getElem_mem]
-
-/-- Duplicating the element at position `i`, right next to the original, preserves
-`Pairwise R`. -/
-theorem pairwise_dup {α : Type} {R : α → α → Prop} (l : List α) (i : Nat)
-    (hi : i < l.length) (hr : R l[i] l[i]) (h : l.Pairwise R) :
-    (l.take i ++ [l[i]] ++ l.drop i).Pairwise R := by
-  have hd : l.drop i = l[i] :: l.drop (i + 1) := List.drop_eq_getElem_cons hi
-  have hl : l = l.take i ++ l[i] :: l.drop (i + 1) := by
-    rw [← hd, List.take_append_drop]
-  rw [hl] at h
-  rw [hd]
-  grind [List.pairwise_cons]
+/-! ## Network steps on the data channel -/
 
 /-- Losing a data message preserves `Inv`. -/
 theorem inv_loseData (n M W : Nat) (s : State) (i : Nat) (h : Inv n M W s) :
     Inv n M W { s with dataChan := s.dataChan.take i ++ s.dataChan.drop (i + 1) } := by
-  have hsub := sublist_lose s.dataChan i
   exact { h with
-    data_lt := fun m hm => h.data_lt m (hsub.subset hm)
-    data_seq := fun m hm => h.data_seq m (hsub.subset hm)
-    data_hi := fun m hm => h.data_hi m (hsub.subset hm)
-    data_lo := fun m hm => h.data_lo m (hsub.subset hm)
-    data_order := h.data_order.sublist hsub }
+    data_lt := fun m hm => h.data_lt m (mem_of_lose hm)
+    data_seq := fun m hm => h.data_seq m (mem_of_lose hm)
+    data_hi := fun m hm => h.data_hi m (mem_of_lose hm)
+    data_lo := fun m hm => h.data_lo m (mem_of_lose hm)
+    data_order := sorted_of_lose i h.data_order }
 
 /-- Duplicating a data message preserves `Inv`. It needs `0 < W`, because the copy
 next to its original must satisfy `x < x + W`. -/
@@ -339,7 +318,7 @@ theorem inv_duplicateData (n M W : Nat) (hW : 0 < W) (s : State) (i : Nat)
     data_order := sorted_of_duplicate i h.data_order hi (fun x => by omega)
   }
 
-/-! ## Sender steps (task 10) -/
+/-! ## Sender steps and network steps on the ack channel -/
 
 /-- Sending a message of the window preserves `Inv`. -/
 theorem inv_send (n M W : Nat) (s : State) (k : Nat)
@@ -392,20 +371,20 @@ theorem inv_receiveAck (n M W : Nat) (hWM : W < M) (s : State) (a : AckMsg)
 theorem inv_loseAck (n M W : Nat) (s : State) (i : Nat) (h : Inv n M W s) :
     Inv n M W { s with ackChan := s.ackChan.take i ++ s.ackChan.drop (i + 1) } := by
   exact { h with
-    ack_seq := fun a ha => h.ack_seq a ((sublist_lose _ _).subset ha)
-    ack_range := fun a ha => h.ack_range a ((sublist_lose _ _).subset ha)
-    ack_sorted := h.ack_sorted.sublist (sublist_lose _ _) }
+    ack_seq := fun a ha => h.ack_seq a (mem_of_lose ha)
+    ack_range := fun a ha => h.ack_range a (mem_of_lose ha)
+    ack_sorted := sorted_of_lose i h.ack_sorted }
 
 /-- Duplicating an ack preserves `Inv`. -/
 theorem inv_duplicateAck (n M W : Nat) (s : State) (i : Nat)
     (hi : i < s.ackChan.length) (h : Inv n M W s) :
     Inv n M W { s with ackChan := s.ackChan.take i ++ [s.ackChan[i]] ++ s.ackChan.drop i } := by
   exact { h with
-    ack_seq := fun a ha => h.ack_seq a (mem_dup _ i hi a ha)
-    ack_range := fun a ha => h.ack_range a (mem_dup _ i hi a ha)
-    ack_sorted := pairwise_dup _ i hi (Nat.le_refl _) h.ack_sorted }
+    ack_seq := fun a ha => h.ack_seq a (mem_of_duplicate hi ha)
+    ack_range := fun a ha => h.ack_range a (mem_of_duplicate hi ha)
+    ack_sorted := sorted_of_duplicate i h.ack_sorted hi (fun _ => Nat.le_refl _) }
 
-/-! ## Safety (task 11) -/
+/-! ## Safety -/
 
 /-- Every step preserves `Inv`, when `0 < W < M`. -/
 theorem inv_step (n M W : Nat) (hW : 0 < W) (hWM : W < M) (s s' : State)

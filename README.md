@@ -44,6 +44,8 @@ abp-gbn-verification/
 │       ├── ABP_NoBitCheck.cfg
 │       ├── GBN_Reorder.tla           # GBN with a reordering data channel
 │       ├── GBN_Reorder.cfg
+│       ├── GBN_LoseExpected.tla      # GBN liveness without eventual delivery of the expected message
+│       ├── GBN_LoseExpected.cfg
 │       └── GBN_WM.cfg                # GBN.tla with W = M
 ├── lean/                             # Lean 4 project (Lake, no Mathlib)
 │   ├── lakefile.lean
@@ -54,7 +56,8 @@ abp-gbn-verification/
 │       ├── ListLemmas.lean           # list lemmas shared by ABP and GBN
 │       ├── ABP.lean
 │       ├── ABPReorder.lean           # ABP with reordering: replays the TLC counterexample
-│       └── GBN.lean
+│       ├── GBN.lean
+│       └── GBNWindowEqModulus.lean   # GBN with W = M: replays the TLC counterexample
 └── traces/                           # TLC counterexample traces
     ├── README.md
     ├── regenerate.sh                 # reruns every variant and rewrites the traces
@@ -99,7 +102,8 @@ Every result in this repository holds under the following assumptions. They are 
 - FIFO (3) → reordering channel for GBN (`tla/variants/GBN_Reorder.tla`)
 - Fairness (11) → liveness without fairness (`tla/variants/ABP_NoFairness.cfg`)
 - Finite duplication (12) → liveness with unlimited duplication (`tla/variants/ABP_UnlimitedDup.tla`)
-- W ≤ M − 1 (14) → GBN with W = M (`tla/variants/GBN_WM.cfg`)
+- Eventual delivery of the expected message (13) → GBN liveness without it (`tla/variants/GBN_LoseExpected.tla`)
+- W ≤ M − 1 (14) → GBN with W = M (`tla/variants/GBN_WM.cfg`, replayed in Lean in `lean/AbpGbn/GBNWindowEqModulus.lean`)
  
 ## Properties
  
@@ -142,9 +146,11 @@ Every result in this repository holds under the following assumptions. They are 
 | Counterexample: ABP with unlimited duplication | TLC | ☑ | `variants/ABP_UnlimitedDup.tla`, N = 3, capacity 2: liveness without the finite-duplication premise is violated despite fairness; stale copies starve the receiver |
 | Counterexample: GBN with W = M | TLC | ☑ | N = 3, M = 2, W = 2, capacity 2: `Safety` violated after 7 states; a stale message 0 is accepted as message 2 |
 | Counterexample: GBN with reordering | TLC | ☑ | N = 4, M = 3, W = 2, capacity 2: `Safety` violated after 10 states; a stale message 0 is accepted as message 3 |
+| Counterexample: GBN without eventual delivery of the expected message | TLC | ☑ | `variants/GBN_LoseExpected.tla`, N = 3, M = 3, W = 2, capacity 2: liveness with only the finite-duplication premise is violated despite fairness; the network loses every copy of the expected message 1, and the receiver discards message 2 |
 | ABP safety, unbounded | Lean | ☑ | `ABP.safety` in `lean/AbpGbn/ABP.lean`: every reachable state is safe, for every N, with unbounded channels. Proved through the inductive invariant `Inv` (13 fields) |
-| GBN safety, all M and W with W ≤ M − 1 | Lean | ☑ | |
+| GBN safety, all M and W with 1 ≤ W ≤ M − 1 | Lean | ☑ | `GBN.safety` in `lean/AbpGbn/GBN.lean`: every reachable state is safe, for every N, with unbounded channels. Proved through the inductive invariant `Inv` (12 fields) |
 | Counterexample replayed: ABP with reordering | Lean | ☑ | `ABPReorder.reorder_unsafe` in `lean/AbpGbn/ABPReorder.lean`: with reordering, an unsafe state is reachable for every N ≥ 2. Replays `traces/abp-reordering.txt` step by step |
+| Counterexample replayed: GBN with W = M | Lean | ☑ | `GBNWindowEqModulus.window_eq_modulus_unsafe` in `lean/AbpGbn/GBNWindowEqModulus.lean`: with M = W = 2, an unsafe state is reachable in the unchanged GBN model for every N ≥ 2, so `W < M` in `GBN.safety` is necessary. Replays `traces/gbn-window-equals-modulus.txt` step by step |
  
 Sanity check: removing the receiver's bit check (`tla/variants/ABP_NoBitCheck.tla`) violates `Safety`, even without network duplication, because retransmission alone creates duplicates. All counterexample traces are documented in [`traces/README.md`](traces/README.md).
  
@@ -159,7 +165,7 @@ Larger configurations for ABP (up to N = 10, capacity 6) also pass; see [`tla/bo
  
 ### TLA+
  
-With the VS Code extension: open a `.tla` file and run **TLA+: Check model with TLC**; the extension uses the `.cfg` file with the same name in the same folder. Run the variants from the command line instead: `variants/ABP_NoFairness.cfg` and `variants/GBN_WM.cfg` check the unchanged `ABP.tla` and `GBN.tla`, so they have no matching spec in `variants/`, and `variants/ABP_UnlimitedDup.tla` extends `ABP.tla`, which the extension does not find from `variants/`.
+With the VS Code extension: open a `.tla` file and run **TLA+: Check model with TLC**; the extension uses the `.cfg` file with the same name in the same folder. Run the variants from the command line instead: `variants/ABP_NoFairness.cfg` and `variants/GBN_WM.cfg` check the unchanged `ABP.tla` and `GBN.tla`, so they have no matching spec in `variants/`, and `variants/ABP_UnlimitedDup.tla` and `variants/GBN_LoseExpected.tla` extend `ABP.tla` and `GBN.tla`, which the extension does not find from `variants/`.
  
 From the command line, use `tla/run_tlc.sh` (macOS and Linux). It runs TLC with all CPU cores, finds `tla2tools.jar` in the TLA+ VS Code extension, and works from any folder of the repository. Spec and configuration paths are relative to `tla/`:
  
@@ -172,6 +178,7 @@ From the command line, use `tla/run_tlc.sh` (macOS and Linux). It runs TLC with 
 ./tla/run_tlc.sh -config variants/ABP_NoBitCheck.cfg variants/ABP_NoBitCheck.tla
 ./tla/run_tlc.sh -config variants/GBN_WM.cfg GBN.tla
 ./tla/run_tlc.sh -config variants/GBN_Reorder.cfg variants/GBN_Reorder.tla
+./tla/run_tlc.sh -config variants/GBN_LoseExpected.cfg variants/GBN_LoseExpected.tla
 ```
 
 To rerun every variant and rewrite the saved traces in `traces/`, run `bash traces/regenerate.sh`.

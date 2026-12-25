@@ -9,13 +9,13 @@ Each trace is saved twice:
 - `<name>.txt`: the readable trace, as TLC prints it;
 - `<name>.tlc`: the same trace in TLC's binary format. It is not human-readable; TLC can load it again with `-loadTrace tlc <file>`.
 
-The VS Code extension cannot run every variant: `ABP_NoFairness.cfg` and `GBN_WM.cfg` are configurations for the unchanged `ABP.tla` and `GBN.tla`, with no spec of the same name next to them, and `ABP_UnlimitedDup.tla` extends `ABP.tla`, which the extension does not find from `variants/`. Use the command line. To rerun every variant and rewrite both files for every trace, run from anywhere in the repository:
+The VS Code extension cannot run every variant: `ABP_NoFairness.cfg` and `GBN_WM.cfg` are configurations for the unchanged `ABP.tla` and `GBN.tla`, with no spec of the same name next to them, and `ABP_UnlimitedDup.tla` and `GBN_LoseExpected.tla` extend `ABP.tla` and `GBN.tla`, which the extension does not find from `variants/`. Use the command line. To rerun every variant and rewrite both files for every trace, run from anywhere in the repository:
 
 ```sh
 bash traces/regenerate.sh
 ```
 
-The script runs TLC with a single worker, so the safety traces are the same on every run. The liveness traces (`abp-no-fairness`, `abp-unlimited-duplication`) can still differ between runs: TLC may report a different behaviour that violates the same property, so check their descriptions below after regenerating them. `abp-reordering` must stay exactly as it is, because `lean/AbpGbn/ABPReorder.lean` replays it step by step.
+The script runs TLC with a single worker, so the safety traces are the same on every run. The liveness traces (`abp-no-fairness`, `abp-unlimited-duplication`, `gbn-lose-expected`) can still differ between runs: TLC may report a different behaviour that violates the same property, so check their descriptions below after regenerating them. `abp-reordering` and `gbn-window-equals-modulus` must stay exactly as they are, because `lean/AbpGbn/ABPReorder.lean` and `lean/AbpGbn/GBNWindowEqModulus.lean` replay them step by step.
 
 ## Safety
 
@@ -53,6 +53,7 @@ The script runs TLC with a single worker, so the safety traces are the same on e
 | **Constants** | `N = 3`, `M = 2`, `W = 2`, `CHAN_CAPACITY = 2` |
 | **Violated** | `Safety` |
 | **Length** | 7 states |
+| **Replayed in Lean** | `GBNWindowEqModulus.window_eq_modulus_unsafe` in `lean/AbpGbn/GBNWindowEqModulus.lean`, for every N ≥ 2. Lean's channels are unbounded, so its last state keeps an ack that TLC drops from the full ack channel |
 
 **What it shows:** the sender sends messages 0 and 1, then resends message 0 before any ack arrives. The receiver accepts 0 and 1 and now expects message 2, whose sequence number is 2 mod 2 = 0. The stale copy of message 0 also has sequence number 0, so the receiver accepts it as message 2: `output = <<0, 1, 0>>`. With a window of M messages, two messages in flight can share a sequence number, so the receiver cannot tell an old message from a new one. GBN therefore needs W ≤ M − 1. No loss or duplication action is involved: retransmission alone is enough.
 
@@ -93,6 +94,18 @@ The script runs TLC with a single worker, so the safety traces are the same on e
 | **Length** | 13 states, then a loop back to state 9 |
 
 **What it shows:** after messages 0 and 1 are delivered, stale copies of message 1 stay in the data channel. In every round of the loop, the receiver takes a stale copy, discards it and acks it; the sender sends message 2 and ignores the stale ack; the network loses message 2 and duplicates the remaining stale copy of message 1. All three protocol actions fire infinitely often, so the fairness conditions hold, yet message 2 is never delivered. Fairness on actions is not fairness on messages: with unlimited loss and duplication, the network can keep the channel full of stale copies forever. The `Liveness` property in `ABP.tla` therefore assumes that duplication happens only finitely often.
+
+### `gbn-lose-expected`
+
+| | |
+| --- | --- |
+| **Files** | `tla/variants/GBN_LoseExpected.tla`, `tla/variants/GBN_LoseExpected.cfg` |
+| **Change** | `GBN_LoseExpected.tla` extends `GBN.tla` with `LivenessWithoutLoseExpected`: liveness whose premise is only that duplication eventually stops, as in ABP, without assumption 13 (the expected message is eventually not lost). The specification keeps its fairness conditions |
+| **Constants** | `N = 3`, `M = 3`, `W = 2`, `CHAN_CAPACITY = 2` |
+| **Violated** | `LivenessWithoutLoseExpected` |
+| **Length** | 8 states, then a loop back to state 4 |
+
+**What it shows:** message 0 is delivered and acknowledged, so `base = expected = 1`. In every round of the loop, the sender sends messages 1 and 2, the network loses message 1, the receiver discards message 2 and acks 1 again, and the sender takes that ack without moving its window. `Send(base)`, `ReceiveData` and `ReceiveAck` all fire infinitely often and nothing is duplicated, so the premise and the fairness conditions hold, yet message 1 is never delivered. Unlike ABP, GBN can keep the receiver busy with later messages while the expected one is always lost, so its liveness property also assumes that the expected message is eventually not lost.
 
 ## Removed trace
 
