@@ -10,7 +10,7 @@ State 1: <Initial predicate>
 /\ rbit = 0
 /\ output = <<>>
 
-State 2: <SendData line 40, col 13 to line 43, col 62 of module ABP>
+State 2: <SendData line 49, col 13 to line 52, col 62 of module ABP>
 /\ idx = 0
 /\ data_chan = <<[data |-> 0, mbit |-> 0]>>
 /\ ack_chan = <<>>
@@ -18,7 +18,7 @@ State 2: <SendData line 40, col 13 to line 43, col 62 of module ABP>
 /\ rbit = 0
 /\ output = <<>>
 
-State 3: <ReceiveData line 54, col 16 to line 64, col 41 of module ABP>
+State 3: <ReceiveData line 65, col 16 to line 75, col 41 of module ABP>
 /\ idx = 0
 /\ data_chan = <<>>
 /\ ack_chan = <<[data |-> 0, abit |-> 0]>>
@@ -26,7 +26,7 @@ State 3: <ReceiveData line 54, col 16 to line 64, col 41 of module ABP>
 /\ rbit = 1
 /\ output = <<0>>
 
-State 4: <ReceiveAck line 45, col 15 to line 52, col 54 of module ABP>
+State 4: <ReceiveAck line 55, col 15 to line 62, col 54 of module ABP>
 /\ idx = 1
 /\ data_chan = <<>>
 /\ ack_chan = <<>>
@@ -34,7 +34,7 @@ State 4: <ReceiveAck line 45, col 15 to line 52, col 54 of module ABP>
 /\ rbit = 1
 /\ output = <<0>>
 
-State 5: <SendData line 40, col 13 to line 43, col 62 of module ABP>
+State 5: <SendData line 49, col 13 to line 52, col 62 of module ABP>
 /\ idx = 1
 /\ data_chan = <<[data |-> 1, mbit |-> 1]>>
 /\ ack_chan = <<>>
@@ -42,7 +42,7 @@ State 5: <SendData line 40, col 13 to line 43, col 62 of module ABP>
 /\ rbit = 1
 /\ output = <<0>>
 
-State 6: <ReceiveData line 54, col 16 to line 64, col 41 of module ABP>
+State 6: <ReceiveData line 65, col 16 to line 75, col 41 of module ABP>
 /\ idx = 1
 /\ data_chan = <<>>
 /\ ack_chan = <<[data |-> 1, abit |-> 1]>>
@@ -50,7 +50,7 @@ State 6: <ReceiveData line 54, col 16 to line 64, col 41 of module ABP>
 /\ rbit = 0
 /\ output = <<0, 1>>
 
-State 7: <ReceiveAck line 45, col 15 to line 52, col 54 of module ABP>
+State 7: <ReceiveAck line 55, col 15 to line 62, col 54 of module ABP>
 /\ idx = 2
 /\ data_chan = <<>>
 /\ ack_chan = <<>>
@@ -61,4 +61,4 @@ State 7: <ReceiveAck line 45, col 15 to line 52, col 54 of module ABP>
 State 8: Stuttering
 Warning: The stuttering counterexample above may be caused by the absence of a behavior specification (SPECIFICATION). Only INIT and NEXT have been provided, so TLC permits infinite stuttering. To rule out such counterexamples, use SPECIFICATION Spec, with Spec asserting a suitable fairness constraint (compare Chapter 8, page 87ff of Specifying Systems at https://lamport.azurewebsites.net/tla/book.html).
 (Use the -nowarning option to disable this warning.)
-Finished checking temporal properties in 00s at 2026-12-23 14:13:04
+Finished checking temporal properties in 00s at 2026-12-25 12:54:06

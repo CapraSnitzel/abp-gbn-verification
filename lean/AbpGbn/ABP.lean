@@ -2,47 +2,76 @@ import AbpGbn.ListLemmas
 
 open ListLemmas
 
+/-!
+# Alternating Bit Protocol
+
+Lean model of `tla/ABP.tla` and safety proof, using the inductive invariant of
+`tla/ABP_Inductive.tla`. Channels are unbounded. The `data` field of an ack is
+a ghost field used only in the proofs.
+-/
+
 namespace ABP
 
+/-- A data message. -/
 structure DataMsg where
+  /-- Index of the message in the input. -/
   data : Nat
+  /-- Alternating bit. -/
   mbit: Nat
   deriving Repr, DecidableEq
 
+/-- An ack message. -/
 structure AckMsg where
+  /-- Ghost: index of the acknowledged message. -/
   data : Nat
+  /-- Bit of the acknowledged message. -/
   abit : Nat
   deriving Repr, DecidableEq
 
+/-- Global state: sender, receiver and both channels. -/
 structure State where
+  /-- Sender's bit. -/
   sbit : Nat
+  /-- Receiver's expected bit. -/
   rbit : Nat
+  /-- Index of the sender's current message. -/
   idx : Nat
+  /-- Data channel, oldest first. -/
   dataChan : List DataMsg
+  /-- Ack channel, oldest first. -/
   ackChan : List AckMsg
+  /-- Messages delivered so far. -/
   output : List Nat
   deriving Repr, DecidableEq
 
+/-- The input `[0, ..., n - 1]`. -/
 def input (n: Nat) : List Nat := List.range n
 
+/-- Initial state. -/
 def init : State := {sbit := 0, rbit := 0, idx := 0, dataChan := [], ackChan := [], output := []}
 
+/-- One step of the sender, the receiver or the network. -/
 inductive Step (n: Nat) : State → State → Prop where
+  /-- Send or resend the current message. -/
   | sendData (s: State) (h : s.idx < n):
       Step n s { s with dataChan := s.dataChan ++ [{ data := s.idx, mbit := s.sbit }] }
+  /-- Receive an ack with the wrong bit and ignore it. -/
   | receiveAckOld (s: State) (a: AckMsg) (rest: List AckMsg) (h : s.ackChan = a :: rest ∧ a.abit ≠ s.sbit) :
       Step n s { s with ackChan := rest }
+  /-- Receive an ack for the current message and move to the next one. -/
   | receiveAckNew (s: State) (a: AckMsg) (rest: List AckMsg) (h : s.ackChan = a :: rest ∧ a.abit = s.sbit) :
       Step n s { s with
         sbit := (s.sbit + 1) % 2,
         idx := s.idx + 1,
         ackChan := rest
       }
+  /-- Receive an old copy, discard it and ack it again. -/
   | receiveDataOld (s: State) (a: DataMsg) (rest: List DataMsg) (h : s.dataChan = a :: rest ∧ a.mbit ≠ s.rbit) :
       Step n s { s with
         dataChan := rest,
         ackChan := s.ackChan ++ [{ data := a.data, abit := a.mbit }]
       }
+  /-- Receive the expected message, deliver it and ack it. -/
   | receiveDataNew (s: State) (a: DataMsg) (rest: List DataMsg) (h : s.dataChan = a :: rest ∧ a.mbit = s.rbit) :
       Step n s { s with
         output := s.output ++ [a.data],
@@ -50,41 +79,63 @@ inductive Step (n: Nat) : State → State → Prop where
         dataChan := rest,
         ackChan := s.ackChan ++ [{ data := a.data, abit := a.mbit }]
       }
+  /-- Lose a data message. -/
   | loseData (s: State) (i: Nat) (hi : i < s.dataChan.length) :
       Step n s { s with dataChan := s.dataChan.take i ++ s.dataChan.drop (i + 1) }
+  /-- Lose an ack. -/
   | loseAck (s: State) (i: Nat) (hi : i < s.ackChan.length) :
       Step n s { s with ackChan := s.ackChan.take i ++ s.ackChan.drop (i + 1) }
+  /-- Duplicate a data message next to the original. -/
   | duplicateData (s: State) (i: Nat) (hi: i < s.dataChan.length) :
       Step n s { s with dataChan := s.dataChan.take i ++ [s.dataChan[i]] ++ s.dataChan.drop i }
+  /-- Duplicate an ack next to the original. -/
   | duplicateAck (s: State) (i: Nat) (hi: i < s.ackChan.length) :
       Step n s { s with ackChan := s.ackChan.take i ++ [s.ackChan[i]] ++ s.ackChan.drop i }
 
+/-- States reachable from `init`. -/
 inductive Reachable (n: Nat) : State → Prop where
   | init : Reachable n init
   | step (s s' : State) : Reachable n s → Step n s s' → Reachable n s'
 
+/-- Safety: the output is a prefix of the input. -/
 def Safe (n : Nat) (s : State) : Prop :=
   s.output <+: input n
 
+/-- Inductive invariant (`Inv` in `tla/ABP_Inductive.tla`). -/
 structure Inv (n : Nat) (s: State): Prop where
+  /-- Data messages are valid input indices (implicit in TLA+ from `TypeOK`). -/
   data_lt : ∀ m ∈ s.dataChan, m.data < n
+  /-- Safety. -/
   out_prefix : Safe n s
+  /-- `rbit` is the output length modulo 2. -/
   rbit_eq : s.rbit = s.output.length % 2
+  /-- `sbit` is `idx` modulo 2. -/
   sbit_eq : s.sbit = s.idx % 2
+  /-- The receiver is at most one message ahead of the sender. -/
   out_len : s.output.length = s.idx ∨ s.output.length = (s.idx + 1)
+  /-- An ack for `idx` exists only after message `idx` is delivered. -/
   ack_cur_delivered : ∀ a ∈ s.ackChan, (a.data = s.idx) → (s.output.length = s.idx + 1)
+  /-- Each ack's bit is its index modulo 2. -/
   ack_bits : ∀ a ∈ s.ackChan, a.abit = a.data % 2
+  /-- Acks are for `idx - 1` or `idx`. -/
   ack_range : ∀ a ∈ s.ackChan, (a.data = s.idx - 1) ∨ (a.data = s.idx)
+  /-- Each data message's bit is its index modulo 2. -/
   data_bits : ∀ d ∈ s.dataChan, d.mbit = d.data % 2
+  /-- Data messages are `idx - 1` or `idx`. -/
   data_range : ∀ d ∈ s.dataChan, (d.data = s.idx - 1) ∨ (d.data = s.idx)
+  /-- The ack channel is sorted by index. -/
   ack_sorted : List.Pairwise (fun a b => a.data <= b.data) s.ackChan
+  /-- The data channel is sorted by index (FIFO). -/
   data_sorted : List.Pairwise (fun a b => a.data <= b.data) s.dataChan
+  /-- Once `idx` is delivered, only copies of `idx` are in the data channel. -/
   delivered_data_cur : (s.output.length = s.idx + 1) → (∀ d ∈ s.dataChan, d.data = s.idx)
 
+/-- `Inv` holds initially. -/
 theorem inv_init (n : Nat): Inv n init := by
   constructor
   all_goals simp [init, Safe]
 
+/-- Sending preserves `Inv`. -/
 theorem inv_sendData (n : Nat) (s : State) (hlt : s.idx < n) (h : Inv n s) :
     Inv n { s with dataChan := s.dataChan ++ [{ data := s.idx, mbit := s.sbit }] } := by
   exact { h with
@@ -130,6 +181,7 @@ theorem inv_sendData (n : Nat) (s : State) (hlt : s.idx < n) (h : Inv n s) :
         simp
   }
 
+/-- Losing a data message preserves `Inv`. -/
 theorem inv_loseData (n : Nat) (s : State) (i : Nat) (h : Inv n s) :
     Inv n { s with dataChan := s.dataChan.take i ++ s.dataChan.drop (i + 1) } := by
   exact { h with
@@ -150,6 +202,7 @@ theorem inv_loseData (n : Nat) (s : State) (i : Nat) (h : Inv n s) :
       exact h.delivered_data_cur h1 d (mem_of_lose h2)
   }
 
+/-- Losing an ack preserves `Inv`. -/
 theorem inv_loseAck (n : Nat) (s : State) (i : Nat) (h : Inv n s) :
     Inv n { s with ackChan := s.ackChan.take i ++ s.ackChan.drop (i + 1) } := by
   exact { h with
@@ -167,6 +220,7 @@ theorem inv_loseAck (n : Nat) (s : State) (i : Nat) (h : Inv n s) :
       exact h.ack_sorted
   }
 
+/-- Duplicating a data message preserves `Inv`. -/
 theorem inv_duplicateData (n : Nat) (s : State) (i : Nat)
   (hi : i < s.dataChan.length) (h : Inv n s) :
     Inv n {s with dataChan := s.dataChan.take i ++ [s.dataChan[i]] ++ s.dataChan.drop i} := by
@@ -189,6 +243,7 @@ theorem inv_duplicateData (n : Nat) (s : State) (i : Nat)
       exact h.delivered_data_cur h1 d (mem_of_duplicate hi h2)
   }
 
+/-- Duplicating an ack preserves `Inv`. -/
 theorem inv_duplicateAck (n : Nat) (s : State) (i : Nat)
   (hi : i < s.ackChan.length) (h : Inv n s) :
     Inv n {s with ackChan := s.ackChan.take i ++ [s.ackChan[i]] ++ s.ackChan.drop i} := by
@@ -208,6 +263,7 @@ theorem inv_duplicateAck (n : Nat) (s : State) (i : Nat)
       · simp
   }
 
+/-- Ignoring an old ack preserves `Inv`. -/
 theorem inv_receiveAckOld (n : Nat) (s : State) (a : AckMsg) (rest : List AckMsg)
     (hc : s.ackChan = a :: rest) (_hb : a.abit ≠ s.sbit) (h : Inv n s) :
     Inv n { s with ackChan := rest } := by
@@ -227,6 +283,7 @@ theorem inv_receiveAckOld (n : Nat) (s : State) (a : AckMsg) (rest : List AckMsg
       · exact h.ack_sorted
   }
 
+/-- Accepting an ack preserves `Inv`. -/
 theorem inv_receiveAckNew (n : Nat) (s : State) (a : AckMsg) (rest : List AckMsg)
     (hc : s.ackChan = a :: rest) (hb : a.abit = s.sbit) (h : Inv n s) :
     Inv n { s with sbit := (s.sbit + 1) % 2, idx := s.idx + 1, ackChan := rest } := by
@@ -278,6 +335,7 @@ theorem inv_receiveAckNew (n : Nat) (s : State) (a : AckMsg) (rest : List AckMsg
       omega
   }
 
+/-- Discarding an old copy preserves `Inv`. -/
 theorem inv_receiveDataOld (n : Nat) (s : State) (d : DataMsg) (rest : List DataMsg)
     (hc : s.dataChan = d :: rest) (hb : d.mbit ≠ s.rbit) (h : Inv n s) :
     Inv n { s with
@@ -347,6 +405,7 @@ theorem inv_receiveDataOld (n : Nat) (s : State) (d : DataMsg) (rest : List Data
 
     }
 
+/-- Delivering a message preserves `Inv`. -/
 theorem inv_receiveDataNew (n : Nat) (s : State) (d : DataMsg) (rest : List DataMsg)
     (hc : s.dataChan = d :: rest) (hb : d.mbit = s.rbit) (h : Inv n s) :
     Inv n { s with
@@ -444,6 +503,7 @@ theorem inv_receiveDataNew (n : Nat) (s : State) (d : DataMsg) (rest : List Data
         omega
     }
 
+/-- Every step preserves `Inv`. -/
 theorem inv_step (n : Nat) (s s' : State) (hs : Step n s s') (h : Inv n s) :
     Inv n s' := by
   cases hs with
@@ -457,12 +517,14 @@ theorem inv_step (n : Nat) (s s' : State) (hs : Step n s s') (h : Inv n s) :
   | duplicateData i hi => exact inv_duplicateData n s i hi h
   | duplicateAck i hi => exact inv_duplicateAck n s i hi h
 
+/-- `Inv` holds in every reachable state. -/
 theorem reachable_inv (n : Nat) (s : State) (hr : Reachable n s) :
     Inv n s := by
   induction hr with
   | init => exact inv_init n
   | step s s' _ hs hi => exact inv_step n s s' hs hi
 
+/-- ABP safety: every reachable state is safe, for every `n`. -/
 theorem safety (n : Nat) (s : State) (h : Reachable n s) : Safe n s := by
   exact (reachable_inv n s h).out_prefix
 

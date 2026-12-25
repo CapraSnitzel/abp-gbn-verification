@@ -8,7 +8,7 @@ State 1: <Initial predicate>
 /\ rbit = 0
 /\ output = <<>>
 
-State 2: <SendData line 40, col 13 to line 43, col 62 of module ABP_NoBitCheck>
+State 2: <SendData line 49, col 13 to line 52, col 62 of module ABP_NoBitCheck>
 /\ idx = 0
 /\ data_chan = <<[data |-> 0, mbit |-> 0]>>
 /\ ack_chan = <<>>
@@ -16,7 +16,7 @@ State 2: <SendData line 40, col 13 to line 43, col 62 of module ABP_NoBitCheck>
 /\ rbit = 0
 /\ output = <<>>
 
-State 3: <SendData line 40, col 13 to line 43, col 62 of module ABP_NoBitCheck>
+State 3: <SendData line 49, col 13 to line 52, col 62 of module ABP_NoBitCheck>
 /\ idx = 0
 /\ data_chan = <<[data |-> 0, mbit |-> 0], [data |-> 0, mbit |-> 0]>>
 /\ ack_chan = <<>>
@@ -24,7 +24,7 @@ State 3: <SendData line 40, col 13 to line 43, col 62 of module ABP_NoBitCheck>
 /\ rbit = 0
 /\ output = <<>>
 
-State 4: <ReceiveData line 54, col 16 to line 62, col 41 of module ABP_NoBitCheck>
+State 4: <ReceiveData line 65, col 16 to line 73, col 41 of module ABP_NoBitCheck>
 /\ idx = 0
 /\ data_chan = <<[data |-> 0, mbit |-> 0]>>
 /\ ack_chan = <<[data |-> 0, abit |-> 0]>>
@@ -32,7 +32,7 @@ State 4: <ReceiveData line 54, col 16 to line 62, col 41 of module ABP_NoBitChec
 /\ rbit = 1
 /\ output = <<0>>
 
-State 5: <ReceiveData line 54, col 16 to line 62, col 41 of module ABP_NoBitCheck>
+State 5: <ReceiveData line 65, col 16 to line 73, col 41 of module ABP_NoBitCheck>
 /\ idx = 0
 /\ data_chan = <<>>
 /\ ack_chan = <<[data |-> 0, abit |-> 0], [data |-> 0, abit |-> 0]>>

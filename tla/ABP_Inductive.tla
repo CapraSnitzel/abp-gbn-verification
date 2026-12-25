@@ -1,11 +1,16 @@
 ---- MODULE ABP_Inductive ----
+\* Inductiveness check for the ABP invariant.
+
 EXTENDS ABP
 
+\* Sequences over S of length at most n.
 BSeq(S, n) == UNION {[1..k -> S]: k \in 0..n}
 
+\* Channel sorted by message index.
 Sorted(ch) == \A k \in 1..(Len(ch) - 1) : ch[k].data <= ch[k+1].data
 
-Inv == /\ TypeOK 
+\* Inductive invariant, stronger than Safety.
+Inv == /\ TypeOK
        /\ Safety
        /\ rbit = Len(output) % 2
        /\ sbit = idx % 2
@@ -22,6 +27,7 @@ Inv == /\ TypeOK
        /\ (Len(output) = idx + 1) => \A k \in 1..Len(data_chan) : data_chan[k].data = idx
        
 
+\* Every bounded state satisfying Inv: checking Inv from here shows it is inductive.
 IndInit == /\ sbit \in Bit
            /\ rbit \in Bit
            /\ idx \in 0..N

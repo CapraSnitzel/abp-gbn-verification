@@ -10,7 +10,7 @@ State 1: <Initial predicate>
 /\ rbit = 0
 /\ output = <<>>
 
-State 2: <SendData line 40, col 13 to line 43, col 62 of module ABP>
+State 2: <SendData line 49, col 13 to line 52, col 62 of module ABP>
 /\ idx = 0
 /\ data_chan = <<[data |-> 0, mbit |-> 0]>>
 /\ ack_chan = <<>>
@@ -18,7 +18,7 @@ State 2: <SendData line 40, col 13 to line 43, col 62 of module ABP>
 /\ rbit = 0
 /\ output = <<>>
 
-State 3: <ReceiveData line 54, col 16 to line 64, col 41 of module ABP>
+State 3: <ReceiveData line 65, col 16 to line 75, col 41 of module ABP>
 /\ idx = 0
 /\ data_chan = <<>>
 /\ ack_chan = <<[data |-> 0, abit |-> 0]>>
@@ -26,7 +26,7 @@ State 3: <ReceiveData line 54, col 16 to line 64, col 41 of module ABP>
 /\ rbit = 1
 /\ output = <<0>>
 
-State 4: <ReceiveAck line 45, col 15 to line 52, col 54 of module ABP>
+State 4: <ReceiveAck line 55, col 15 to line 62, col 54 of module ABP>
 /\ idx = 1
 /\ data_chan = <<>>
 /\ ack_chan = <<>>
@@ -34,7 +34,7 @@ State 4: <ReceiveAck line 45, col 15 to line 52, col 54 of module ABP>
 /\ rbit = 1
 /\ output = <<0>>
 
-State 5: <SendData line 40, col 13 to line 43, col 62 of module ABP>
+State 5: <SendData line 49, col 13 to line 52, col 62 of module ABP>
 /\ idx = 1
 /\ data_chan = <<[data |-> 1, mbit |-> 1]>>
 /\ ack_chan = <<>>
@@ -42,7 +42,7 @@ State 5: <SendData line 40, col 13 to line 43, col 62 of module ABP>
 /\ rbit = 1
 /\ output = <<0>>
 
-State 6: <ReceiveData line 54, col 16 to line 64, col 41 of module ABP>
+State 6: <ReceiveData line 65, col 16 to line 75, col 41 of module ABP>
 /\ idx = 1
 /\ data_chan = <<>>
 /\ ack_chan = <<[data |-> 1, abit |-> 1]>>
@@ -50,7 +50,7 @@ State 6: <ReceiveData line 54, col 16 to line 64, col 41 of module ABP>
 /\ rbit = 0
 /\ output = <<0, 1>>
 
-State 7: <SendData line 40, col 13 to line 43, col 62 of module ABP>
+State 7: <SendData line 49, col 13 to line 52, col 62 of module ABP>
 /\ idx = 1
 /\ data_chan = <<[data |-> 1, mbit |-> 1]>>
 /\ ack_chan = <<[data |-> 1, abit |-> 1]>>
@@ -58,7 +58,7 @@ State 7: <SendData line 40, col 13 to line 43, col 62 of module ABP>
 /\ rbit = 0
 /\ output = <<0, 1>>
 
-State 8: <DuplicateAck line 82, col 17 to line 86, col 67 of module ABP>
+State 8: <DuplicateAck line 97, col 17 to line 101, col 67 of module ABP>
 /\ idx = 1
 /\ data_chan = <<[data |-> 1, mbit |-> 1]>>
 /\ ack_chan = <<[data |-> 1, abit |-> 1], [data |-> 1, abit |-> 1]>>
@@ -66,7 +66,7 @@ State 8: <DuplicateAck line 82, col 17 to line 86, col 67 of module ABP>
 /\ rbit = 0
 /\ output = <<0, 1>>
 
-State 9: <ReceiveAck line 45, col 15 to line 52, col 54 of module ABP>
+State 9: <ReceiveAck line 55, col 15 to line 62, col 54 of module ABP>
 /\ idx = 2
 /\ data_chan = <<[data |-> 1, mbit |-> 1]>>
 /\ ack_chan = <<[data |-> 1, abit |-> 1]>>
@@ -74,7 +74,7 @@ State 9: <ReceiveAck line 45, col 15 to line 52, col 54 of module ABP>
 /\ rbit = 0
 /\ output = <<0, 1>>
 
-State 10: <SendData line 40, col 13 to line 43, col 62 of module ABP>
+State 10: <SendData line 49, col 13 to line 52, col 62 of module ABP>
 /\ idx = 2
 /\ data_chan = <<[data |-> 1, mbit |-> 1], [data |-> 2, mbit |-> 0]>>
 /\ ack_chan = <<[data |-> 1, abit |-> 1]>>
@@ -82,7 +82,7 @@ State 10: <SendData line 40, col 13 to line 43, col 62 of module ABP>
 /\ rbit = 0
 /\ output = <<0, 1>>
 
-State 11: <ReceiveAck line 45, col 15 to line 52, col 54 of module ABP>
+State 11: <ReceiveAck line 55, col 15 to line 62, col 54 of module ABP>
 /\ idx = 2
 /\ data_chan = <<[data |-> 1, mbit |-> 1], [data |-> 2, mbit |-> 0]>>
 /\ ack_chan = <<>>
@@ -90,7 +90,7 @@ State 11: <ReceiveAck line 45, col 15 to line 52, col 54 of module ABP>
 /\ rbit = 0
 /\ output = <<0, 1>>
 
-State 12: <LoseData line 66, col 13 to line 69, col 62 of module ABP>
+State 12: <LoseData line 78, col 13 to line 81, col 62 of module ABP>
 /\ idx = 2
 /\ data_chan = <<[data |-> 1, mbit |-> 1]>>
 /\ ack_chan = <<>>
@@ -98,7 +98,7 @@ State 12: <LoseData line 66, col 13 to line 69, col 62 of module ABP>
 /\ rbit = 0
 /\ output = <<0, 1>>
 
-State 13: <DuplicateData line 76, col 18 to line 80, col 67 of module ABP>
+State 13: <DuplicateData line 90, col 18 to line 94, col 67 of module ABP>
 /\ idx = 2
 /\ data_chan = <<[data |-> 1, mbit |-> 1], [data |-> 1, mbit |-> 1]>>
 /\ ack_chan = <<>>
@@ -106,6 +106,6 @@ State 13: <DuplicateData line 76, col 18 to line 80, col 67 of module ABP>
 /\ rbit = 0
 /\ output = <<0, 1>>
 
-Back to state 9: <ReceiveData line 54, col 16 to line 64, col 41 of module ABP>
+Back to state 9: <ReceiveData line 65, col 16 to line 75, col 41 of module ABP>
 
 Finished checking temporal properties in 00s at 2026-12-23 14:13:05
